@@ -44,15 +44,26 @@ EXIT_CANCELLED = 130
 # ---------------------------------------------------------------------------
 # check
 # ---------------------------------------------------------------------------
+def _is_lua(path: Path) -> bool:
+    return path.suffix.lower() == ".lua"
+
+
 def cmd_check(args: argparse.Namespace, out: TextIO) -> int:
     target = Path(args.script)
     if not target.is_file():
         print(f"{target}: error: arquivo não encontrado", file=out)
         return EXIT_INVALID
+    if _is_lua(target):
+        from .lua.check import check_lua
+
+        return check_lua(target, out)
+    return _check_annotated(target, args.script, out)
+
+
+def _check_annotated(target: Path, path: str, out: TextIO) -> int:
     script, diagnostics = check_script(target)
     for diagnostic in diagnostics:
         print(diagnostic, file=out)
-    path = args.script
     if script is None:
         print(f"{path}: inválido ({len(diagnostics.errors)} erro(s))", file=out)
         return EXIT_INVALID
@@ -276,13 +287,23 @@ def _cancela_ao_sinal(cancelar: Callable[[], None]) -> Callable[[], None]:
     return restaura
 
 
+def _abre(script: Path | None, assets: Path | None = None) -> int:
+    """Abre a janela certa: app Lua ou script anotado (``None`` = tela inicial)."""
+    if script is not None and _is_lua(script):
+        from .gui.lua_app import launch_lua
+
+        return launch_lua(script)
+    from .gui.app import launch
+
+    return launch(script=script, assets=assets)
+
+
 def cmd_run_gui(args: argparse.Namespace) -> int:
     try:
-        from .gui.app import launch
+        return _abre(Path(args.script), Path(args.assets) if args.assets else None)
     except ImportError as exc:
         print(f"GUI indisponível: {exc}", file=sys.stderr)
         return EXIT_INVALID
-    return launch(script=Path(args.script), assets=Path(args.assets) if args.assets else None)
 
 
 def cmd_bundle(args: argparse.Namespace) -> int:
@@ -292,10 +313,7 @@ def cmd_bundle(args: argparse.Namespace) -> int:
     1. ``$APPDIR/payload/script.sh`` (bundle com script embutido, o AppRun define APPDIR);
     2. sem script embutido: a home, onde o usuário escolhe um ``.sh`` (portal ou arrastar).
     """
-    from .gui.app import launch
-
-    embedded = embedded_script()
-    return launch(script=embedded) if embedded is not None else launch()
+    return _abre(embedded_script())
 
 
 def embedded_script() -> Path | None:
@@ -303,8 +321,8 @@ def embedded_script() -> Path | None:
     appdir = os.environ.get("APPDIR", "")
     if not appdir:
         return None
-    candidate = Path(appdir) / "payload" / "script.sh"
-    return candidate if candidate.is_file() else None
+    payload = Path(appdir) / "payload"
+    return next(filter(Path.is_file, (payload / "script.lua", payload / "script.sh")), None)
 
 
 def cmd_home(args: argparse.Namespace) -> int:

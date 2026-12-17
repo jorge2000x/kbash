@@ -108,20 +108,14 @@ def kirigami_available(engine: Any = None, version: str = KIRIGAMI_VERSION) -> b
         del local_engine
 
 
-def create_engine(
-    script_path: Path | None,
-    assets: Path | None = None,
-) -> tuple[Any, Any, list[str]]:
-    """Monta QGuiApplication + QQmlApplicationEngine. Usado também nos testes (§10.1).
-
-    ``script_path=None`` abre a tela inicial (home): o usuário escolhe o script depois.
-    """
+def new_application(name: str) -> tuple[Any, Any]:
+    """``QGuiApplication`` + engine com estilo, ícone e fonte; exige o Kirigami (§10.1)."""
     from PySide6.QtGui import QGuiApplication, QIcon
     from PySide6.QtQml import QQmlApplicationEngine
 
     os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", _style())
     app = QGuiApplication.instance() or QGuiApplication(sys.argv[:1])
-    app.setApplicationName(script_path.stem if script_path is not None else "kbash")
+    app.setApplicationName(name)
     app.setApplicationDisplayName("kbash")
     app.setOrganizationName("kbash")
     app.setApplicationVersion("0.1.0")
@@ -130,18 +124,30 @@ def create_engine(
     icone = icone_do_bundle()
     app.setWindowIcon(QIcon(str(icone)) if icone is not None else QIcon.fromTheme("system-software-install"))
     _fonte_base(app)
-
-    from ..core.model import placeholder_script
-    from .bridge import Bridge
-
     engine = QQmlApplicationEngine()
     # §10.1 — só existe a fachada Kirigami; sem o módulo no sistema, erro alto
-    # antes de criar o Bridge (que já ligaria timer e threads).
+    # antes de criar a ponte (que já ligaria timer e threads).
     if not kirigami_available(engine):
         raise RuntimeError(
             "Kirigami indisponível: instale o Kirigami do sistema e use o "
             "PySide6 da distro. " + _qt_diagnostics()
         )
+    return app, engine
+
+
+def create_engine(
+    script_path: Path | None,
+    assets: Path | None = None,
+) -> tuple[Any, Any, list[str]]:
+    """Monta QGuiApplication + QQmlApplicationEngine. Usado também nos testes (§10.1).
+
+    ``script_path=None`` abre a tela inicial (home): o usuário escolhe o script depois.
+    """
+    app, engine = new_application(script_path.stem if script_path is not None else "kbash")
+
+    from ..core.model import placeholder_script
+    from .bridge import Bridge
+
     script = parse_script(script_path) if script_path is not None else placeholder_script()
     bridge = Bridge(script, assets)
     try:
@@ -153,7 +159,7 @@ def create_engine(
     return app, engine, roots
 
 
-def _load_ui(engine: Any, bridge: Any, kit: str) -> list[Any]:
+def _load_ui(engine: Any, bridge: Any, kit: str, main: str = "main.qml") -> list[Any]:
     """Aponta os import paths e carrega o ``main.qml``."""
     from PySide6.QtCore import QUrl
 
@@ -171,7 +177,7 @@ def _load_ui(engine: Any, bridge: Any, kit: str) -> list[Any]:
     # objeto morre quando o Python libera a referência.
     bridge.setParent(engine)
     theme.setParent(engine)
-    engine.load(QUrl.fromLocalFile(str(qml_dir() / "main.qml")))
+    engine.load(QUrl.fromLocalFile(str(qml_dir() / main)))
     return engine.rootObjects()
 
 

@@ -1,14 +1,14 @@
 name: AppImage
 
 # Gera dois AppImages do kbash a cada push na main, a cada tag v* e sob demanda:
-#   - embutido: já traz o script de exemplo (examples/sober-optimizer.sh) e abre direto nele;
+#   - embutido: já traz o script de exemplo (examples/sober.lua) e abre direto nele;
 #   - limpo: sem script, abre na tela inicial (home) para escolher um arquivo.
 # Cada um sai em x86_64 (runner ubuntu-24.04) e aarch64 (runner ubuntu-24.04-arm).
 # Os arquivos saem como artefatos do run; em tags v* também vão para a Release.
 
 on:
   push:
-    branches: [main]
+    branches: [main, lua-app]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -28,7 +28,7 @@ jobs:
           - variant: embutido
             arch: x86_64
             runner: ubuntu-24.04
-            payload: examples/sober-optimizer.sh
+            payload: examples/sober.lua
             out: kbash-embutido-x86_64.AppImage
           - variant: limpo
             arch: x86_64
@@ -38,7 +38,7 @@ jobs:
           - variant: embutido
             arch: aarch64
             runner: ubuntu-24.04-arm
-            payload: examples/sober-optimizer.sh
+            payload: examples/sober.lua
             out: kbash-embutido-aarch64.AppImage
           - variant: limpo
             arch: aarch64
@@ -67,7 +67,7 @@ jobs:
         run: |
           python3.11 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --upgrade pip
-          "$RUNNER_TEMP/venv/bin/pip" install "PySide6-Essentials==6.10.2" "shiboken6==6.10.2"
+          "$RUNNER_TEMP/venv/bin/pip" install "PySide6-Essentials==6.10.2" "shiboken6==6.10.2" "lupa==2.9"
 
       - name: Pacotes Kirigami/Breeze (Ubuntu 26.04)
         run: |
@@ -113,6 +113,14 @@ jobs:
           chmod +x "$RUNNER_TEMP/out/${{ matrix.out }}"
           # só leitura: valida o runtime embutido; não executa nenhum script
           "$RUNNER_TEMP/out/${{ matrix.out }}" check examples/all-options.sh
+          # apps Lua: prova que o lupa/LuaJIT entrou no bundle
+          "$RUNNER_TEMP/out/${{ matrix.out }}" check examples/widgets.lua
+          "$RUNNER_TEMP/out/${{ matrix.out }}" check examples/sober.lua
+          # abre a janela sem display: falha se o QML ou um módulo faltar
+          code=0
+          QT_QPA_PLATFORM=offscreen RT_PLATFORM_SET=1 \
+            timeout 20 "$RUNNER_TEMP/out/${{ matrix.out }}" run examples/widgets.lua || code=$?
+          test "$code" = 124 || { cat ~/.local/state/kbash/kbash.err.log /tmp/kbash/kbash.err.log 2>/dev/null; exit 1; }
 
       - name: Checksum
         run: |

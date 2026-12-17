@@ -9,7 +9,7 @@ description = "Runtime de scripts com GUI Kirigami"
 readme = "SPEC.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-dependencies = []
+dependencies = ["lupa>=2.6"]
 
 [project.optional-dependencies]
 gui = []

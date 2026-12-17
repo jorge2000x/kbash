@@ -72,6 +72,7 @@ def main() -> int:
     alvo += list((app / "kbash").rglob("*.py"))
     alvo += list((site / "PySide6").rglob("*.py"))
     alvo += list((site / "shiboken6").rglob("*.py"))
+    alvo += list((site / "lupa").rglob("*.py"))
     nomes = set(SEEDS)
     for f in alvo:
         nomes |= imports_of(f)

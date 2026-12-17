@@ -1,0 +1,111 @@
+"""Diálogos, avisos e progresso que o script chama (os mesmos da API ``rt_*``, §8.4)."""
+
+from __future__ import annotations
+
+import itertools
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
+
+from ..core.contratos import require
+from ..core.ui import Prompt
+
+if TYPE_CHECKING:
+    from .app import LuaApp
+
+_PROMPT_IDS = itertools.count(1)
+
+
+class Dialogs:
+    """Funções globais do Lua que falam com o usuário."""
+
+    def __init__(self, app: LuaApp) -> None:
+        self.app = app
+        self._window_max = 100.0
+
+    def functions(self) -> dict[str, Callable[..., Any]]:
+        asks = {
+            "ask": "input", "ask_number": "number", "ask_date": "date", "ask_time": "time",
+            "ask_file": "file", "ask_text": "text",
+        }
+        result: dict[str, Callable[..., Any]] = {
+            name: self._asker(kind) for name, kind in asks.items()
+        }
+        result.update(
+            ask_password=self._password,
+            confirm=self._confirm,
+            pick=self._pick,
+            pick_many=self._pick_many,
+            show_text=self._show_text,
+            notify=self._notify,
+            log=self._logger("info"),
+            warn=self._logger("warn"),
+            log_error=self._logger("error"),
+            fail=self._fail,
+            window_start=self._window_start,
+            window_update=self._window_update,
+            window_done=self._window_done,
+        )
+        return result
+
+    @require(lambda kind: kind != "", "tipo do diálogo")
+    def ask(self, kind: str, label: str, **extra: Any) -> Any:
+        """Abre o diálogo e espera; ``None`` se o usuário cancelar."""
+        self.app.check_can_ask()
+        prompt = Prompt(id=f"lua-{next(_PROMPT_IDS)}", kind=kind, label=label, text=label, **extra)  # type: ignore[arg-type]  # kind vem de `functions`
+        answer = self.app.ui.ask(prompt)
+        return answer.value if answer.accepted else None
+
+    def _asker(self, kind: str) -> Callable[..., Any]:
+        def asker(label: Any, default: Any = None) -> Any:
+            return self.ask(kind, str(label), default=None if default is None else str(default))
+
+        return asker
+
+    def _password(self, label: Any) -> Any:
+        return self.ask("input", str(label), secret=True)
+
+    def _confirm(self, text: Any, default: Any = None) -> bool:
+        return self.ask("confirm", str(text), default=bool(default)) in (True, "yes")
+
+    def _pick(self, label: Any, choices: Any) -> Any:
+        return self.ask("choice", str(label), choices=_choices(choices))
+
+    def _pick_many(self, label: Any, choices: Any) -> Any:
+        value = self.ask("choice", str(label), choices=_choices(choices), multi=True)
+        return None if value is None else self.app.to_lua(list(value))
+
+    def _show_text(self, title: Any, text: Any) -> None:
+        self.app.check_can_ask()
+        self.app.ui.ask(Prompt(id=f"lua-{next(_PROMPT_IDS)}", kind="textbox",
+                               label=str(title), text=str(text), default=str(text)))
+
+    def _notify(self, text: Any, level: Any = None) -> None:
+        self.app.emit("notify", {"text": str(text), "level": str(level or "info")})
+
+    def _logger(self, level: str) -> Callable[[Any], None]:
+        def logger(text: Any) -> None:
+            self.app.emit("log", {"text": str(text), "level": level})
+
+        return logger
+
+    def _fail(self, text: Any) -> None:
+        raise RuntimeError(str(text))
+
+    def _progress(self, op: str, value: float, text: Any) -> None:
+        self.app.check_running()
+        self.app.emit("progress", {"op": op, "value": value, "maximum": self._window_max,
+                                   "text": "" if text is None else str(text)})
+
+    def _window_start(self, maximum: Any, text: Any = None) -> None:
+        self._window_max = float(maximum) if maximum else 100.0
+        self._progress("start", 0.0, text)
+
+    def _window_update(self, value: Any, text: Any = None) -> None:
+        self._progress("update", float(value), text)
+
+    def _window_done(self) -> None:
+        self.app.emit("progress", {"op": "done", "value": 0.0, "maximum": 0.0, "text": ""})
+
+
+def _choices(table: Any) -> tuple[str, ...]:
+    return tuple(str(table[key]) for key in sorted(table.keys()))

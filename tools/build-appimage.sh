@@ -101,6 +101,9 @@ cp -a "$SP/PySide6" "$SP/shiboken6" "$SP/PySide6_Essentials"*.dist-info \
 cp -a "$SP/PySide6" "$SP/shiboken6" "$APP/lib/python3.11/site-packages/"
 rm -rf "$APP/lib/python3.11/site-packages"/__pycache__
 
+# apps Lua (examples/*.lua): o lupa traz o LuaJIT embutido
+cp -a "$SP/lupa" "$SP"/lupa*.dist-info "$APP/lib/python3.11/site-packages/"
+
 # 2.1 traduções: 196 arquivos, 14 MB → só pt_BR + en + os base
 log "A2.6 traduções do Qt (14 MB → ~1 MB)"
 TR="$APP/lib/python3.11/site-packages/PySide6/Qt/translations"
@@ -271,7 +274,10 @@ mkdir -p "$BUILD/kbash" "$BUILD/payload"
 cp -a "$REPO/src/kbash/." "$BUILD/kbash/"
 find "$BUILD/kbash" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null || true
 if [ -n "$PAYLOAD" ]; then
-    cp "$PAYLOAD" "$BUILD/payload/script.sh"
+    case "$PAYLOAD" in
+        *.lua) cp "$PAYLOAD" "$BUILD/payload/script.lua" ;;
+        *)     cp "$PAYLOAD" "$BUILD/payload/script.sh" ;;
+    esac
 fi
 
 # ---------------------------------------------------------------------------
