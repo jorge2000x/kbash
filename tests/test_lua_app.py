@@ -84,7 +84,8 @@ def test_bind_inicializa_e_atualiza_com_o_tipo_certo(tmp_path):
             toggle { "Ligado", bind = "ligado" },
             input_number { "N", bind = "n", default = 3, min = 1, max = 9 },
             multi { "M", {"x", "y"}, bind = "m" },
-            text { type(estado.ligado) .. " " .. type(estado.n) .. " " .. #estado.m },
+            -- no 1º desenho os valores ainda são nil: o runtime chama tela() de novo
+            text { type(estado.ligado) .. " " .. type(estado.n) .. " " .. #(estado.m or {}) },
           }
         end
     """)
