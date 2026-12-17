@@ -163,7 +163,10 @@ def test_dialogos_e_cancelamento(tmp_path):
           estado.b = tostring(ask("nome"))
           estado.c = tostring(confirm("de novo?"))
         end
-        function tela() return { button { "Ir", run = ir }, text { tostring(estado.a) .. tostring(estado.b) .. tostring(estado.c) } } end
+        function tela()
+          local s = tostring(estado.a) .. tostring(estado.b) .. tostring(estado.c)
+          return { button { "Ir", run = ir }, text { s } }
+        end
     """, Answer.ok(True), Answer.ok("zé"))
     app.click(app.render()[0].key)
     assert app.render()[1].label == "truezéfalse"
@@ -191,7 +194,7 @@ def test_script_invalido(tmp_path, codigo):
 
 
 def test_os_exit_nao_derruba_o_programa(tmp_path):
-    with pytest.raises(LuaAppError, match="os.exit"):
+    with pytest.raises(LuaAppError, match=r"os\.exit"):
         carrega(tmp_path, "os.exit(1)")
 
 
