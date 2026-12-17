@@ -127,7 +127,22 @@ jobs:
           code=0
           QT_QPA_PLATFORM=offscreen RT_PLATFORM_SET=1 \
             timeout 20 "$RUNNER_TEMP/out/${{ matrix.out }}" run examples/widgets.lua || code=$?
-          test "$code" = 124 || { cat ~/.local/state/kbash/kbash.err.log /tmp/kbash/kbash.err.log 2>/dev/null; exit 1; }
+          if [ "$code" != 124 ]; then
+              # DIAGNÓSTICO TEMPORÁRIO: mostra o erro do QML que o probe esconde
+              mkdir "$RUNNER_TEMP/diag" && cd "$RUNNER_TEMP/diag"
+              "$RUNNER_TEMP/out/${{ matrix.out }}" --appimage-extract >/dev/null
+              D="$PWD/squashfs-root"; SP="$D/usr/lib/python3.11/site-packages"
+              T="$(ls "$D/usr/lib" | grep linux-gnu)"
+              PYTHONHOME="$D/usr" PYTHONPATH="$D:$SP" LD_LIBRARY_PATH="$D/usr/lib/$T:$SP/PySide6/Qt/lib" \
+              QML2_IMPORT_PATH="$D/usr/lib/qml:$SP/PySide6/Qt/qml" \
+              QT_PLUGIN_PATH="$D/usr/lib/qtplugins:$SP/PySide6/Qt/plugins" QT_QPA_PLATFORM=offscreen \
+              "$D/usr/bin/python3" -c 'from PySide6.QtGui import QGuiApplication
+          from PySide6.QtQml import QQmlComponent, QQmlEngine
+          a = QGuiApplication([]); e = QQmlEngine(); c = QQmlComponent(e)
+          c.setData(b"import QtQuick\nimport org.kde.kirigami as K\nQtObject { property color p: K.Theme.textColor }\n", "qrc:/p.qml")
+          o = c.create(); print("objeto:", o); print(c.errorString())' || true
+              exit 1
+          fi
 
       - name: Checksum
         run: |
