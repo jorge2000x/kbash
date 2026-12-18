@@ -20,24 +20,37 @@ Operation = tuple[str, int]
     "aplicar as operações dá a tela nova",
 )
 def operations(old: Sequence[str], new: Sequence[str]) -> list[Operation]:
-    """``("remove"|"insert"|"update", índice)``, na ordem em que devem ser aplicadas."""
+    """``("remove"|"insert"|"update", índice)``, na ordem em que devem ser aplicadas.
+
+    Mantém um dicionário de posições para lookup O(1).
+    """
     current = list(old)
+    pos = {k: i for i, k in enumerate(current)}
     wanted = set(new)
     result: list[Operation] = []
     for index, key in enumerate(new):
         while index < len(current) and current[index] != key and (
-            current[index] not in wanted or key in current[index:]
+            current[index] not in wanted or (key in pos and pos[key] > index)
         ):
+            removed = current.pop(index)
             result.append(("remove", index))
-            del current[index]
+            del pos[removed]
+            for k in pos:
+                if pos[k] > index:
+                    pos[k] -= 1
         if index < len(current) and current[index] == key:
             result.append(("update", index))
         else:
             result.append(("insert", index))
             current.insert(index, key)
+            for k in pos:
+                if pos[k] >= index:
+                    pos[k] += 1
+            pos[key] = index
     while len(current) > len(new):
-        result.append(("remove", len(new)))
-        del current[len(new)]
+        removed = current.pop()
+        result.append(("remove", len(current)))
+        del pos[removed]
     return result
 
 
