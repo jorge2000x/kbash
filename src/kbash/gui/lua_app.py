@@ -352,6 +352,7 @@ class LuaBridge(QObject):
                         "style": w.style,
                         "mode": w.mode,
                         "tabs": [[t[0], list(t[1])] for t in w.tabs],
+                        "bridge": None,
                         "columns": list(w.columns),
                         "rows": [list(r) for r in w.rows],
                         "steps_list": list(w.steps_list),

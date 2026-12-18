@@ -410,8 +410,8 @@ def _items(tree: Any) -> list[Any]:
     return [tree[i] for i in _indexes(tree) if tree[i] is not False]
 
 
-def _parse_tabs(value: Any) -> tuple[tuple[str, tuple[str, ...]], ...]:
-    """Parse tabs: [{title = "Aba", widgets = {...}}, ...] → [(title, [keys]), ...]"""
+def _parse_tabs(value: Any) -> tuple[tuple[str, tuple[dict[str, Any], ...]], ...]:
+    """Parse tabs: [{title = "Aba", widgets = {...}}, ...] → [(title, [widget_dicts]), ...]"""
     if lua_type(value) != "table":
         return ()
     result = []
@@ -421,8 +421,29 @@ def _parse_tabs(value: Any) -> tuple[tuple[str, tuple[str, ...]], ...]:
             continue
         title = _text(tab["title"]) or _text(tab[1])
         widgets = tab["widgets"] if tab["widgets"] is not None else tab[2]
-        keys = _strings(widgets) if lua_type(widgets) == "table" else ()
-        result.append((title, keys))
+        widget_dicts = []
+        if lua_type(widgets) == "table":
+            for j in _indexes(widgets):
+                w = widgets[j]
+                if lua_type(w) == "table" and w["__widget"] is not None:
+                    kind = str(w["__widget"])
+                    widget_dicts.append({
+                        "key": f"tab:{title}:{kind}:{_text(w[1])}",
+                        "type": kind,
+                        "label": _text(w[1]),
+                        "value": _text(w["default"]),
+                        "tone": _text(w["tone"]),
+                        "title": _text(w["title"]),
+                        "variant": _text(w["variant"]),
+                        "icon": _text(w["icon"]),
+                        "tooltip": _text(w["tooltip"]),
+                        "enabled": bool(w["enabled"]) if w["enabled"] is not None else True,
+                        "readonly": bool(w["readonly"]) if w["readonly"] is not None else False,
+                        "placeholder": _text(w["placeholder"]),
+                        "style": _text(w["style"]),
+                        "mode": _text(w["mode"]),
+                    })
+        result.append((title, tuple(widget_dicts)))
     return tuple(result)
 
 

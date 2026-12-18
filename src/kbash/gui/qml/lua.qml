@@ -207,6 +207,7 @@ Kirigami.ApplicationWindow {
                                     id: tabsComp
                                     AppTabs {
                                         tabs: modelData.tabs
+                                        bridge: bridge
                                     }
                                 }
 
