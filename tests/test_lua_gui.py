@@ -379,3 +379,131 @@ def test_groups_criam_cards(tmp_path: Path):
     finally:
         bridge.shutdown()
         engine.deleteLater()
+
+
+# --- Testes amplos ---
+
+SCRIPT_MENU = """
+app("Meu App", "Descrição", {
+  icon = "preferences-system",
+  width = 800,
+  height = 600,
+  menu = {
+    { "Sobre", run = "sobre" },
+    { "Abrir logs", run = "logs" },
+  },
+})
+function tela()
+  return {
+    input { "Nome", bind = "nome" },
+  }
+end
+"""
+
+
+def test_app_com_opcoes_e_menu(tmp_path: Path):
+    script = tmp_path / "menu.lua"
+    script.write_text(SCRIPT_MENU, encoding="utf-8")
+    atual = QCoreApplication.instance()
+    if atual is not None and not isinstance(atual, QGuiApplication):
+        pytest.skip("outro teste já criou um QCoreApplication")
+    try:
+        app, engine, bridge = create_lua_engine(script)
+    except RuntimeError as exc:
+        pytest.skip(str(exc))
+    try:
+        espera(app, lambda: not bridge.busy)
+        assert bridge.appWidth == 800
+        assert bridge.appHeight == 600
+        assert bridge.scriptIcon == "preferences-system"
+        assert len(bridge.appMenu) == 2
+        assert bridge.appMenu[0][0] == "Sobre"
+    finally:
+        bridge.shutdown()
+        engine.deleteLater()
+
+
+SCRIPT_ASK_FORM = """
+function tela()
+  return {
+    button { "Abrir Form", run = function()
+      local r = ask_form("Preencha", {
+        input { "Nome", bind = "nome" },
+        input { "Email", bind = "email" },
+      })
+      if r then log("nome: " .. r.nome) end
+    end },
+  }
+end
+"""
+
+
+def test_ask_form_dialog(tmp_path: Path):
+    script = tmp_path / "askform.lua"
+    script.write_text(SCRIPT_ASK_FORM, encoding="utf-8")
+    atual = QCoreApplication.instance()
+    if atual is not None and not isinstance(atual, QGuiApplication):
+        pytest.skip("outro teste já criou um QCoreApplication")
+    try:
+        app, engine, bridge = create_lua_engine(script)
+    except RuntimeError as exc:
+        pytest.skip(str(exc))
+    try:
+        espera(app, lambda: bridge.widgets.rowCount() > 0 and not bridge.busy)
+        # Clica no botão para abrir o form
+        pedidos: list = []
+        bridge.promptRequested.connect(lambda req: pedidos.append(req))
+        bridge.click("button:Abrir Form")
+        espera(app, lambda: len(pedidos) > 0)
+        # Verifica que o prompt é do tipo form
+        assert pedidos[0]["kind"] == "form"
+        assert len(pedidos[0]["choices"]) == 2
+        # Responde com valores
+        bridge.answer(pedidos[0]["id"], ["Ana", "ana@example.com"])
+        espera(app, lambda: not bridge.busy)
+        assert "nome: Ana" in bridge.output
+    finally:
+        bridge.shutdown()
+        engine.deleteLater()
+
+
+SCRIPT_CONFIRM_OPTS = """
+function tela()
+  return {
+    button { "Deletar", run = function()
+      local ok = confirm("Tem certeza?", title = "Atenção", accept_text = "Deletar", reject_text = "Cancelar", danger = true)
+      if ok then log("deletou") end
+    end },
+  }
+end
+"""
+
+
+def test_confirm_com_opcoes(tmp_path: Path):
+    script = tmp_path / "confirm.lua"
+    script.write_text(SCRIPT_CONFIRM_OPTS, encoding="utf-8")
+    atual = QCoreApplication.instance()
+    if atual is not None and not isinstance(atual, QGuiApplication):
+        pytest.skip("outro teste já criou um QCoreApplication")
+    try:
+        app, engine, bridge = create_lua_engine(script)
+    except RuntimeError as exc:
+        pytest.skip(str(exc))
+    try:
+        espera(app, lambda: bridge.widgets.rowCount() > 0 and not bridge.busy)
+        pedidos: list = []
+        bridge.promptRequested.connect(lambda req: pedidos.append(req))
+        bridge.click("button:Deletar")
+        espera(app, lambda: len(pedidos) > 0)
+        req = pedidos[0]
+        assert req["kind"] == "confirm"
+        assert req["acceptText"] == "Deletar"
+        assert req["rejectText"] == "Cancelar"
+        assert req["danger"] is True
+        # Responde sim
+        bridge.answer(req["id"], True)
+        espera(app, lambda: not bridge.busy)
+        assert "deletou" in bridge.output
+    finally:
+        bridge.shutdown()
+        engine.deleteLater()
