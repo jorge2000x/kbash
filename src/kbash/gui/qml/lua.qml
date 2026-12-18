@@ -41,7 +41,18 @@ Kirigami.ApplicationWindow {
                     required property var model
                     text: model.label
                     variant: model.tone !== "" ? model.tone : "default"
-                    onClicked: bridge.click(model.key)
+                    iconGlyph: model.icon
+                    tooltipText: model.tooltip
+                    enabled: model.enabled
+                    onClicked: {
+                        if (model.confirm !== "") {
+                            confirmDialog.confirmText = model.confirm
+                            confirmDialog.buttonKey = model.key
+                            confirmDialog.open()
+                        } else {
+                            bridge.click(model.key)
+                        }
+                    }
                 }
             }
         }
@@ -136,8 +147,19 @@ Kirigami.ApplicationWindow {
                         AppButton {
                             objectName: model.key
                             text: model.label
-                            variant: "primary"
-                            onClicked: bridge.click(model.key)
+                            variant: model.variant !== "" ? model.variant : "primary"
+                            iconGlyph: model.icon
+                            tooltipText: model.tooltip
+                            enabled: model.enabled
+                            onClicked: {
+                                if (model.confirm !== "") {
+                                    confirmDialog.confirmText = model.confirm
+                                    confirmDialog.buttonKey = model.key
+                                    confirmDialog.open()
+                                } else {
+                                    bridge.click(model.key)
+                                }
+                            }
                         }
                     }
 
@@ -211,6 +233,15 @@ Kirigami.ApplicationWindow {
 
     PromptDialog {
         id: promptDialog
+    }
+
+    Kirigami.PromptDialog {
+        id: confirmDialog
+        property string buttonKey: ""
+        property string confirmText: ""
+        title: qsTr("Confirmar")
+        standardButtons: Kirigami.Dialog.Yes | Kirigami.Dialog.No
+        onAccepted: bridge.click(buttonKey)
     }
 
     ProgressWinDialog {}

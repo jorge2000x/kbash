@@ -64,9 +64,15 @@ class Widget:
     url: str = ""
     error: str = ""
     # Campos para widgets visuais
-    tone: str = ""  # alert, status
+    tone: str = ""  # alert, status, footer_button
     title: str = ""  # alert, code
     entries: tuple[tuple[str, str], ...] = ()  # summary
+    # Campos para botões
+    variant: str = ""  # button: default|primary|danger|flat
+    icon: str = ""  # button: nome do ícone
+    tooltip: str = ""  # button: tooltip
+    enabled: bool = True  # button e campos
+    confirm: str = ""  # button: mensagem de confirmação
 
 
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")

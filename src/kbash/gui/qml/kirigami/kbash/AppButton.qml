@@ -11,6 +11,7 @@ Button {
 
     property string variant: "default"
     property string iconGlyph: ""
+    property string tooltipText: ""
 
     highlighted: variant === "primary" || variant === "danger"
     flat: variant === "flat"
@@ -18,8 +19,10 @@ Button {
 
     icon.name: control.iconGlyph
 
-    // Para "danger", usa cor de texto negativa (vermelho do tema).
-    // O Breeze não tem papel destrutivo nativo, então customizamos o texto.
+    // Tooltip
+    ToolTip.visible: hovered && control.tooltipText !== ""
+    ToolTip.text: control.tooltipText
+
     contentItem: Text {
         text: control.text
         font: control.font

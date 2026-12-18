@@ -215,6 +215,11 @@ class LuaApp:
             tone=tone,
             title=title,
             entries=entries,
+            variant=_text(table["variant"]),
+            icon=_text(table["icon"]),
+            tooltip=_text(table["tooltip"]),
+            enabled=bool(table["enabled"]) if table["enabled"] is not None else True,
+            confirm=_text(table["confirm"]),
         )
 
     # -- estado -----------------------------------------------------------
