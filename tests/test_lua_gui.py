@@ -83,7 +83,9 @@ def achar(item: QQuickItem, nome: str) -> QQuickItem | None:
 
 
 def por_nome(janela, nome: str) -> QObject:
-    achado = achar(janela.contentItem(), nome)
+    tela = janela.findChild(QObject, "tela")  # evita o cabeçalho (Kirigami.Icon não é navegável pelo Python)
+    assert tela is not None
+    achado = achar(tela, nome)
     assert achado is not None, nome
     return achado
 

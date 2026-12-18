@@ -43,7 +43,8 @@ def test_link_aceito(url: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "url", ["", "ftp://a.com", "file:///etc/passwd", "javascript:alert(1)", "https://", "https://a b.com", "a.com"]
+    "url",
+    ["", "ftp://a.com", "file:///etc/passwd", "javascript:alert(1)", "https://", "https://a b.com", "a.com"],
 )
 def test_link_recusado(url: str) -> None:
     assert not is_allowed_link(url)
