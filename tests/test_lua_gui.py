@@ -299,3 +299,83 @@ def test_input_text_multilinha_renderiza(tmp_path: Path):
     finally:
         bridge.shutdown()
         engine.deleteLater()
+
+
+# --- Novos widgets: tabs, table, steps ---
+
+SCRIPT_NOVOS = """
+function tela()
+  return {
+    tabs {
+      { "Geral", widgets = { "g1", "g2" } },
+      { "Avançado", widgets = { "g3" } },
+    },
+    table {
+      columns = { "Nome", "Status" },
+      rows = { { "app1", "ativo" }, { "app2", "inativo" } },
+    },
+    steps { "Configurar", "Revisar", "Concluir" },
+  }
+end
+"""
+
+
+def test_tabs_table_steps_renderizam(tmp_path: Path):
+    script = tmp_path / "novos.lua"
+    script.write_text(SCRIPT_NOVOS, encoding="utf-8")
+    atual = QCoreApplication.instance()
+    if atual is not None and not isinstance(atual, QGuiApplication):
+        pytest.skip("outro teste já criou um QCoreApplication")
+    try:
+        app, engine, bridge = create_lua_engine(script)
+    except RuntimeError as exc:
+        pytest.skip(str(exc))
+    try:
+        espera(app, lambda: bridge.widgets.rowCount() > 0 and not bridge.busy)
+        assert bridge.widgets.rowCount() == 3
+        model = bridge.widgets
+        nomes = {bytes(v).decode(): k for k, v in model.roleNames().items()}
+        tipos = [model.data(model.index(i), nomes["type"]) for i in range(model.rowCount())]
+        assert "tabs" in tipos
+        assert "table" in tipos
+        assert "steps" in tipos
+    finally:
+        bridge.shutdown()
+        engine.deleteLater()
+
+
+SCRIPT_GROUPS = """
+function tela()
+  return {
+    group { "Seção 1" },
+    input { "Campo 1", bind = "c1" },
+    input { "Campo 2", bind = "c2" },
+    group { "Seção 2" },
+    input { "Campo 3", bind = "c3" },
+  }
+end
+"""
+
+
+def test_groups_criam_cards(tmp_path: Path):
+    script = tmp_path / "groups.lua"
+    script.write_text(SCRIPT_GROUPS, encoding="utf-8")
+    atual = QCoreApplication.instance()
+    if atual is not None and not isinstance(atual, QGuiApplication):
+        pytest.skip("outro teste já criou um QCoreApplication")
+    try:
+        app, engine, bridge = create_lua_engine(script)
+    except RuntimeError as exc:
+        pytest.skip(str(exc))
+    try:
+        espera(app, lambda: bridge.widgets.rowCount() > 0 and not bridge.busy)
+        # Verifica que getSections retorna 2 sections (2 groups)
+        sections = bridge.getSections()
+        assert len(sections) == 2
+        assert sections[0]["groupLabel"] == "Seção 1"
+        assert len(sections[0]["widgets"]) == 2
+        assert sections[1]["groupLabel"] == "Seção 2"
+        assert len(sections[1]["widgets"]) == 1
+    finally:
+        bridge.shutdown()
+        engine.deleteLater()
