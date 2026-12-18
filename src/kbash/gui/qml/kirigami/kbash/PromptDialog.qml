@@ -27,6 +27,11 @@ AppDialog {
     readonly property bool isConfirm: kind === "confirm"
     readonly property bool isForm: kind === "form"
 
+    // Ícone semântico baseado no tipo
+    iconName: kind === "confirm" ? (promptDanger ? "dialog-warning" : "dialog-question")
+              : kind === "form" ? "dialog-information"
+              : ""
+
     // Para confirm: textos customizados e modo danger
     acceptText: isConfirm && promptAcceptText !== "" ? promptAcceptText : qsTr("OK")
     rejectText: isConfirm && promptRejectText !== "" ? promptRejectText : qsTr("Cancelar")

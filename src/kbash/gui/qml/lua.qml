@@ -146,6 +146,9 @@ Kirigami.ApplicationWindow {
                                     if (modelData.type === "tabs") return tabsComp
                                     if (modelData.type === "table") return tableComp
                                     if (modelData.type === "steps") return stepsComp
+                                    if (modelData.type === "divider") return dividerComp
+                                    if (modelData.type === "image") return imageComp
+                                    if (modelData.type === "progress") return progressComp
                                     return fieldComp
                                 }
 
@@ -223,6 +226,29 @@ Kirigami.ApplicationWindow {
                                     id: stepsComp
                                     AppSteps {
                                         steps: modelData.steps_list
+                                    }
+                                }
+
+                                Component {
+                                    id: dividerComp
+                                    AppDivider {}
+                                }
+
+                                Component {
+                                    id: imageComp
+                                    AppImage {
+                                        source: modelData.source
+                                        iconName: modelData.icon
+                                    }
+                                }
+
+                                Component {
+                                    id: progressComp
+                                    AppProgress {
+                                        label: modelData.label
+                                        value: parseFloat(modelData.value) || 0
+                                        text: modelData.text
+                                        indeterminate: modelData.indeterminate
                                     }
                                 }
 

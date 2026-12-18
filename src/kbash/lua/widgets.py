@@ -36,6 +36,9 @@ KINDS = {
     "tabs": "tabs",
     "table": "table",
     "steps": "steps",
+    "divider": "divider",
+    "image": "image",
+    "progress": "progress",
 }
 
 FIELD_TYPES = frozenset(
@@ -87,6 +90,9 @@ class Widget:
     columns: tuple[str, ...] = ()  # table: nomes das colunas
     rows: tuple[tuple[str, ...], ...] = ()  # table: linhas de dados
     steps_list: tuple[str, ...] = ()  # steps: lista de títulos das etapas
+    # Campos para image, progress
+    source: str = ""  # image: caminho da imagem
+    indeterminate: bool = False  # progress: modo indeterminado
 
 
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")

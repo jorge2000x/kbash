@@ -252,6 +252,8 @@ class LuaApp:
             columns=_strings(table["columns"]),
             rows=_parse_rows(table["rows"]),
             steps_list=_strings(table["steps"]),
+            source=_text(table["source"]),
+            indeterminate=bool(table["indeterminate"]) if table["indeterminate"] is not None else False,
         )
 
     # -- estado -----------------------------------------------------------
