@@ -151,9 +151,9 @@
     "src/kbash/lua/widgets.py::Widget": 1,
     "src/kbash/lua/widgets.py::_float_to_str": 3,
     "src/kbash/lua/widgets.py::field_error": 2,
-    "src/kbash/lua/widgets.py::from_field": 9,
+    "src/kbash/lua/widgets.py::from_field": 13,
     "src/kbash/lua/widgets.py::initial_value": 8,
-    "src/kbash/lua/widgets.py::to_field": 7
+    "src/kbash/lua/widgets.py::to_field": 11
   },
   "mi": {
     "src/kbash/__init__.py": 100.0,
@@ -171,11 +171,11 @@
     "src/kbash/gui/lua_app.py": 35.95,
     "src/kbash/gui/ui_qt.py": 63.79,
     "src/kbash/lua/__init__.py": 100.0,
-    "src/kbash/lua/app.py": 32.87,
+    "src/kbash/lua/app.py": 32.84,
     "src/kbash/lua/check.py": 100.0,
     "src/kbash/lua/dialogs.py": 54.98,
     "src/kbash/lua/diff.py": 64.78,
-    "src/kbash/lua/widgets.py": 42.91,
+    "src/kbash/lua/widgets.py": 50.9,
     "src/kbash/main.py": 93.73
   }
 }
