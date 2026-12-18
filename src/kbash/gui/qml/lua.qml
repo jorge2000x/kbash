@@ -1,5 +1,5 @@
 // Janela de um app Lua: uma tela só, montada com o que `tela()` devolve.
-// Reaproveita os controles da GUI de scripts (módulo `kbash`).
+// Usa Kirigami.FormLayout para layout de formulário KDE.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -74,7 +74,7 @@ Kirigami.ApplicationWindow {
             tone: "error"
         }
 
-        ColumnLayout {
+        Kirigami.FormLayout {
             objectName: "tela"
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
@@ -88,31 +88,21 @@ Kirigami.ApplicationWindow {
                 text: qsTr("Nenhum campo disponível")
                 explanation: qsTr("O script não declarando widgets na tela.")
                 Layout.fillWidth: true
+                Layout.columnSpan: 2
                 Layout.alignment: Qt.AlignHCenter
             }
 
             Repeater {
                 model: bridge.widgets
 
-                delegate: Loader {
-                    id: rowLoader
-                    required property var model
+                delegate: DelegateChooser {
+                    role: "type"
 
-                    Layout.fillWidth: true
-                    sourceComponent: {
-                        if (model.type === "group") return groupDelegate
-                        if (model.type === "button") return buttonDelegate
-                        if (model.type === "alert") return alertDelegate
-                        if (model.type === "status") return statusDelegate
-                        if (model.type === "summary") return summaryDelegate
-                        if (model.type === "code") return codeDelegate
-                        return fieldDelegate
-                    }
-
-                    Component {
-                        id: groupDelegate
-                        Rectangle {
+                    DelegateChoice {
+                        roleValue: "group"
+                        delegate: Rectangle {
                             Layout.fillWidth: true
+                            Layout.columnSpan: 2
                             Layout.topMargin: Kirigami.Units.largeSpacing
                             Layout.bottomMargin: Kirigami.Units.smallSpacing
                             height: groupContent.implicitHeight + Kirigami.Units.largeSpacing * 2
@@ -142,15 +132,16 @@ Kirigami.ApplicationWindow {
                         }
                     }
 
-                    Component {
-                        id: buttonDelegate
-                        AppButton {
+                    DelegateChoice {
+                        roleValue: "button"
+                        delegate: AppButton {
                             objectName: model.key
                             text: model.label
                             variant: model.variant !== "" ? model.variant : "primary"
                             iconGlyph: model.icon
                             tooltipText: model.tooltip
                             enabled: model.enabled
+                            Layout.columnSpan: 2
                             onClicked: {
                                 if (model.confirm !== "") {
                                     confirmDialog.confirmText = model.confirm
@@ -163,42 +154,50 @@ Kirigami.ApplicationWindow {
                         }
                     }
 
-                    Component {
-                        id: alertDelegate
-                        AppAlert {
+                    DelegateChoice {
+                        roleValue: "alert"
+                        delegate: AppAlert {
                             text: model.label
                             tone: model.tone !== "" ? model.tone : "info"
                             title: model.title
+                            Layout.columnSpan: 2
                         }
                     }
 
-                    Component {
-                        id: statusDelegate
-                        AppStatus {
+                    DelegateChoice {
+                        roleValue: "status"
+                        delegate: AppStatus {
                             label: model.label
                             value: model.value
                             tone: model.tone !== "" ? model.tone : "neutral"
+                            Layout.columnSpan: 2
                         }
                     }
 
-                    Component {
-                        id: summaryDelegate
-                        AppSummary {
+                    DelegateChoice {
+                        roleValue: "summary"
+                        delegate: AppSummary {
                             entries: model.entries
+                            Layout.columnSpan: 2
                         }
                     }
 
-                    Component {
-                        id: codeDelegate
-                        AppCode {
+                    DelegateChoice {
+                        roleValue: "code"
+                        delegate: AppCode {
                             code: model.value
                             title: model.title
+                            Layout.columnSpan: 2
                         }
                     }
 
-                    Component {
-                        id: fieldDelegate
-                        OptionField {
+                    DelegateChoice {
+                        roleValue: "footer_button"
+                        delegate: Item { visible: false; height: 0 }
+                    }
+
+                    DelegateChoice {
+                        delegate: OptionField {
                             objectName: "field:" + model.key
                             optId: model.key
                             type: model.type
@@ -219,6 +218,7 @@ Kirigami.ApplicationWindow {
                             placeholder: model.placeholder
                             style: model.style
                             mode: model.mode
+                            Layout.columnSpan: 2
                         }
                     }
                 }
