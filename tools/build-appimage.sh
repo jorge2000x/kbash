@@ -227,7 +227,9 @@ if [ -d "$PL" ]; then
     # aborta em vez de cair para render por software.
     for d in sqldrivers tls wayland-graphics-integration-server \
              platforminputcontexts qtwebenginecore; do
-        [ -n "$PL" ] && rm -rf "$PL/$d" 2>/dev/null || true
+        if [ -n "$PL" ]; then
+            rm -rf "$PL/$d" 2>/dev/null || true
+        fi
     done
 fi
 
