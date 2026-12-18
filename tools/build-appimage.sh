@@ -308,6 +308,13 @@ export QT_LOGGING_RULES="qt.qml.binding*=false"
 # qFatal em libQt6Core e ABORTA — sem fallback e sem chance de recovery
 # (foi o coredump observado numa distro GNOME/Fedora real).
 # Aqui: testa de verdade e usa o primeiro que abrir.
+# Pula o probe de plataforma para `check` (não precisa de GUI).
+# O probe cria QGuiApplication que pode abortar (core dumped) em ambiente sem display.
+if [ "\${1:-}" = "check" ]; then
+    export RT_PLATFORM_SET=1
+    export QT_QPA_PLATFORM=offscreen
+fi
+
 if [ -z "\${RT_PLATFORM_SET:-}" ]; then
     _probe() {
         "\$APPDIR/usr/bin/python3" -c '
