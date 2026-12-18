@@ -81,24 +81,35 @@ def _float_to_str(value: Any) -> str:
 
 
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")
-def to_field(kind: str, value: Any) -> str:
-    """Valor de ``estado`` → texto do campo (bool vira ``1``/``0``, lista usa vírgulas)."""
+def to_field(kind: str, value: Any, multiple: bool = False) -> str:
+    """Valor de ``estado`` → texto do campo (bool vira ``1``/``0``, lista usa vírgulas).
+
+    Para ``file`` com ``multiple=True``, usa ``\n`` como separador.
+    """
     if kind == "bool":
         return "1" if value else "0"
     if value is None:
         return ""
     if kind == "multi":
         return ",".join(str(item) for item in value) if isinstance(value, list) else str(value)
+    if kind == "file" and multiple and isinstance(value, list):
+        return "\n".join(str(item) for item in value)
     return _float_to_str(value)
 
 
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")
-def from_field(kind: str, text: str) -> Any:
-    """Texto do campo → valor Python. Número incompleto continua texto (e mostra erro)."""
+def from_field(kind: str, text: str, multiple: bool = False) -> Any:
+    """Texto do campo → valor Python. Número incompleto continua texto (e mostra erro).
+
+    Para ``file`` com ``multiple=True``, usa ``\n`` como separador (caminhos
+    Linux raramente contêm newline).
+    """
     if kind == "bool":
         return text == "1"
     if kind == "multi":
         return [item for item in text.split(",") if item]
+    if kind == "file" and multiple:
+        return [item for item in text.split("\n") if item]
     if kind in ("number", "slider"):
         if text.strip() == "":
             return None

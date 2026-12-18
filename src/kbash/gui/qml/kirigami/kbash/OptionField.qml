@@ -82,7 +82,7 @@ ColumnLayout {
             if (root.type === "path" || !root.multiple)
                 bridge.setOption(root.optId, paths[0])
             else
-                bridge.setOption(root.optId, paths.join(","))
+                bridge.setOption(root.optId, paths.join("\n"))
         }
     }
 

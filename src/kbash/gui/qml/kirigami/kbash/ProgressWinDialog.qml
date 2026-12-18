@@ -15,7 +15,7 @@ Kirigami.Dialog {
     title: qsTr("Progresso")
     modal: true
     standardButtons: Kirigami.Dialog.NoButton
-    width: Math.min(480, parent ? parent.width - 80 : 480)
+    width: Math.max(0, Math.min(480, parent ? parent.width - 80 : 480))
 
     padding: Kirigami.Units.largeSpacing
 

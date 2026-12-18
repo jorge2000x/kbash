@@ -170,7 +170,8 @@ class LuaApp:
                 # sem ler de ``estado`` (que não foi alterado).
                 value = pending
             else:
-                value = to_field(kind, self._read_state(kind, str(bind), table))
+                value = to_field(kind, self._read_state(kind, str(bind), table),
+                                 multiple=bool(table["multiple"]))
         return Widget(
             key=key,
             type=kind,
@@ -234,7 +235,7 @@ class LuaApp:
             return
         # Válido: limpa o pendente, grava em ``estado`` e chama ``changed``.
         self._pending.pop(key, None)
-        self._write_state(bind, from_field(widget.type, text))
+        self._write_state(bind, from_field(widget.type, text, multiple=widget.multiple))
         state_before = self._snapshot_state()
         try:
             self._call(table["changed"])
