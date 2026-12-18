@@ -1,7 +1,6 @@
 // Fachada de botão — Kirigami.
-// Button nativo, sem background/contentItem próprios: quem pinta é o
-// estilo Breeze. variant: "default" | "primary" | "danger" | "flat".
-// "danger" usa cores negativas do tema para indicar ação destrutiva.
+// Button nativo: quem pinta é o estilo Breeze (ícone + texto).
+// variant: "default" | "primary" | "danger" | "flat".
 import QtQuick
 import QtQuick.Controls
 import org.kde.kirigami as Kirigami
@@ -19,19 +18,13 @@ Button {
 
     icon.name: control.iconGlyph
 
+    // Para "danger", ajusta a paleta em vez de substituir contentItem
+    palette {
+        buttonText: control.variant === "danger" ? Kirigami.Theme.negativeTextColor
+                    : control.palette.buttonText
+    }
+
     // Tooltip
     ToolTip.visible: hovered && control.tooltipText !== ""
     ToolTip.text: control.tooltipText
-
-    contentItem: Text {
-        text: control.text
-        font: control.font
-        color: control.variant === "danger" ? Kirigami.Theme.negativeTextColor
-            : control.palette.buttonText
-        elide: Text.ElideRight
-        visible: control.text !== ""
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        opacity: control.enabled ? 1.0 : 0.3
-    }
 }

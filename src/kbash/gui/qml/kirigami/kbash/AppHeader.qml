@@ -13,6 +13,7 @@ ToolBar {
     property string subtitle: ""
     property string iconName: ""
     property string iconFile: ""
+    default property alias actions: actionRow.data
 
     visible: root.title !== ""
 
@@ -53,6 +54,12 @@ ToolBar {
                 font.pixelSize: theme.smallFont
                 Layout.fillWidth: true
             }
+        }
+
+        RowLayout {
+            id: actionRow
+            spacing: Kirigami.Units.smallSpacing
+            Layout.alignment: Qt.AlignVCenter
         }
     }
 }
