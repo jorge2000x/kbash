@@ -55,10 +55,6 @@ class Widget:
     multiple: bool = False
     url: str = ""
     error: str = ""
-    #: Posição do widget dentro de um card de grupo: "none" (fora de grupo),
-    # "first" (primeiro filho), "middle" (meio), "last" (último filho).
-    # Usado pelo QML para desenhar o fundo de card linha a linha.
-    card_position: str = "none"
 
 
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")
