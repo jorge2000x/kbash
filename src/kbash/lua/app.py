@@ -62,7 +62,7 @@ class LuaApp:
         self._cancelled = threading.Event()
         self._rendering = False
         self._initialized = False
-        self._runtime = LuaRuntime(
+        self._runtime = LuaRuntime(  # type: ignore[call-arg]
             unpack_returned_tuples=True, register_eval=False, register_builtins=False
         )
         self._widgets: dict[str, tuple[Any, Widget]] = {}
