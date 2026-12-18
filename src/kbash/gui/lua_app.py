@@ -43,7 +43,7 @@ OUTPUT_LINES = 500
 _ROLES = ("key", "type", "label", "value", "choices", "minimum", "maximum", "step",
           "help", "filters", "multiple", "url", "error", "tone", "title", "entries",
           "variant", "icon", "tooltip", "enabled", "confirm", "readonly", "placeholder",
-          "style", "mode")
+          "style", "mode", "tabs", "columns", "rows", "steps_list")
 
 Index = QModelIndex | QPersistentModelIndex
 
@@ -351,6 +351,10 @@ class LuaBridge(QObject):
                         "placeholder": w.placeholder,
                         "style": w.style,
                         "mode": w.mode,
+                        "tabs": [[t[0], list(t[1])] for t in w.tabs],
+                        "columns": list(w.columns),
+                        "rows": [list(r) for r in w.rows],
+                        "steps_list": list(w.steps_list),
                     }
                     for w in widgets
                 ],

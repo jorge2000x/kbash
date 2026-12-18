@@ -143,6 +143,9 @@ Kirigami.ApplicationWindow {
                                     if (modelData.type === "status") return statusComp
                                     if (modelData.type === "summary") return summaryComp
                                     if (modelData.type === "code") return codeComp
+                                    if (modelData.type === "tabs") return tabsComp
+                                    if (modelData.type === "table") return tableComp
+                                    if (modelData.type === "steps") return stepsComp
                                     return fieldComp
                                 }
 
@@ -197,6 +200,28 @@ Kirigami.ApplicationWindow {
                                     AppCode {
                                         code: modelData.value
                                         title: modelData.title
+                                    }
+                                }
+
+                                Component {
+                                    id: tabsComp
+                                    AppTabs {
+                                        tabs: modelData.tabs
+                                    }
+                                }
+
+                                Component {
+                                    id: tableComp
+                                    AppTable {
+                                        columns: modelData.columns
+                                        rows: modelData.rows
+                                    }
+                                }
+
+                                Component {
+                                    id: stepsComp
+                                    AppSteps {
+                                        steps: modelData.steps_list
                                     }
                                 }
 

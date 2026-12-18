@@ -23,6 +23,9 @@ AppAlert 1.0 AppAlert.qml
 AppStatus 1.0 AppStatus.qml
 AppSummary 1.0 AppSummary.qml
 AppCode 1.0 AppCode.qml
+AppTabs 1.0 AppTabs.qml
+AppTable 1.0 AppTable.qml
+AppSteps 1.0 AppSteps.qml
 
 # Componentes de campo (internos, usados pelo OptionField)
 FieldText 1.0 FieldText.qml

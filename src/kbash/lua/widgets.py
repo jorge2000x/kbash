@@ -33,6 +33,9 @@ KINDS = {
     "summary": "summary",
     "code": "code",
     "footer_button": "footer_button",
+    "tabs": "tabs",
+    "table": "table",
+    "steps": "steps",
 }
 
 FIELD_TYPES = frozenset(
@@ -79,6 +82,11 @@ class Widget:
     # Campos para choice/multi/input_file
     style: str = ""  # choice: dropdown|radio|segmented; multi: checkbox|chips
     mode: str = ""  # input_file: open|save|folder
+    # Campos para tabs, table, steps
+    tabs: tuple[tuple[str, tuple[str, ...]], ...] = ()  # tabs: [(title, [widget_keys]), ...]
+    columns: tuple[str, ...] = ()  # table: nomes das colunas
+    rows: tuple[tuple[str, ...], ...] = ()  # table: linhas de dados
+    steps_list: tuple[str, ...] = ()  # steps: lista de títulos das etapas
 
 
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")

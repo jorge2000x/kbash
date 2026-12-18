@@ -248,6 +248,10 @@ class LuaApp:
             placeholder=_text(table["placeholder"]),
             style=_text(table["style"]),
             mode=_text(table["mode"]),
+            tabs=_parse_tabs(table["tabs"]),
+            columns=_strings(table["columns"]),
+            rows=_parse_rows(table["rows"]),
+            steps_list=_strings(table["steps"]),
         )
 
     # -- estado -----------------------------------------------------------
@@ -404,6 +408,34 @@ def _items(tree: Any) -> list[Any]:
     if tree["__widget"] is not None:
         return [tree]
     return [tree[i] for i in _indexes(tree) if tree[i] is not False]
+
+
+def _parse_tabs(value: Any) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """Parse tabs: [{title = "Aba", widgets = {...}}, ...] → [(title, [keys]), ...]"""
+    if lua_type(value) != "table":
+        return ()
+    result = []
+    for i in _indexes(value):
+        tab = value[i]
+        if lua_type(tab) != "table":
+            continue
+        title = _text(tab["title"]) or _text(tab[1])
+        widgets = tab["widgets"] if tab["widgets"] is not None else tab[2]
+        keys = _strings(widgets) if lua_type(widgets) == "table" else ()
+        result.append((title, keys))
+    return tuple(result)
+
+
+def _parse_rows(value: Any) -> tuple[tuple[str, ...], ...]:
+    """Parse rows: [[col1, col2], ...] → [(col1, col2), ...]"""
+    if lua_type(value) != "table":
+        return ()
+    result = []
+    for i in _indexes(value):
+        row = value[i]
+        if lua_type(row) == "table":
+            result.append(_strings(row))
+    return tuple(result)
 
 
 def _strings(value: Any) -> tuple[str, ...]:
