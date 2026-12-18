@@ -133,6 +133,27 @@ class LuaApp:
         """Widgets do rodapé da janela (tipo ``footer_button``)."""
         return list(self._footer_widgets)
 
+    def sections(self) -> list[dict[str, Any]]:
+        """Agrupa widgets em sections por group.
+
+        Retorna lista de {"group": Widget|None, "widgets": list[Widget]}.
+        Widgets antes do primeiro group ficam em uma section sem group.
+        """
+        sections: list[dict[str, Any]] = []
+        current_group: Widget | None = None
+        current_widgets: list[Widget] = []
+        for widget in self.render():
+            if widget.type == "group":
+                if current_group is not None or current_widgets:
+                    sections.append({"group": current_group, "widgets": current_widgets})
+                current_group = widget
+                current_widgets = []
+            else:
+                current_widgets.append(widget)
+        if current_group is not None or current_widgets:
+            sections.append({"group": current_group, "widgets": current_widgets})
+        return sections
+
     def _build(self) -> dict[str, tuple[Any, Widget]]:
         found: dict[str, tuple[Any, Widget]] = {}
         self._walk(self._runtime.globals()["tela"](), found, 0)

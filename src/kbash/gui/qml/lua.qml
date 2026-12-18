@@ -1,5 +1,5 @@
 // Janela de um app Lua: uma tela só, montada com o que `tela()` devolve.
-// Usa Kirigami.FormLayout para layout de formulário KDE.
+// Usa Kirigami.FormLayout e cards para groups.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -74,151 +74,158 @@ Kirigami.ApplicationWindow {
             tone: "error"
         }
 
-        Kirigami.FormLayout {
+        ColumnLayout {
             objectName: "tela"
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
-            // um botão rodando: nada mais é clicável até ele terminar
             enabled: !bridge.busy
 
-            // Mensagem de estado vazio quando não há widgets
             Kirigami.PlaceholderMessage {
                 visible: bridge.widgets.rowCount() === 0
                 icon.name: "dialog-information"
                 text: qsTr("Nenhum campo disponível")
                 explanation: qsTr("O script não declarando widgets na tela.")
                 Layout.fillWidth: true
-                Layout.columnSpan: 2
                 Layout.alignment: Qt.AlignHCenter
             }
 
+            // Renderiza sections (cards para groups)
             Repeater {
-                model: bridge.widgets
+                model: bridge.getSections()
 
-                delegate: DelegateChooser {
-                    role: "type"
+                delegate: Rectangle {
+                    required property var modelData
 
-                    DelegateChoice {
-                        roleValue: "group"
-                        delegate: Rectangle {
+                    Layout.fillWidth: true
+                    visible: modelData.widgets.length > 0 || modelData.groupLabel !== ""
+                    height: sectionContent.implicitHeight + Kirigami.Units.largeSpacing * 2
+                    color: modelData.groupLabel !== "" ? Kirigami.Theme.backgroundColor : "transparent"
+                    border.color: modelData.groupLabel !== "" ? Kirigami.Theme.borderColor : "transparent"
+                    border.width: modelData.groupLabel !== "" ? 1 : 0
+                    radius: modelData.groupLabel !== "" ? Kirigami.Units.cornerRadius : 0
+
+                    ColumnLayout {
+                        id: sectionContent
+                        anchors.fill: parent
+                        anchors.margins: modelData.groupLabel !== "" ? Kirigami.Units.largeSpacing : 0
+                        spacing: Kirigami.Units.largeSpacing
+
+                        // Header do group (se houver)
+                        ColumnLayout {
+                            visible: modelData.groupLabel !== ""
                             Layout.fillWidth: true
-                            Layout.columnSpan: 2
-                            Layout.topMargin: Kirigami.Units.largeSpacing
-                            Layout.bottomMargin: Kirigami.Units.smallSpacing
-                            height: groupContent.implicitHeight + Kirigami.Units.largeSpacing * 2
-                            color: Kirigami.Theme.backgroundColor
-                            border.color: Kirigami.Theme.borderColor
-                            border.width: 1
-                            radius: Kirigami.Units.cornerRadius
+                            spacing: Kirigami.Units.smallSpacing
 
-                            ColumnLayout {
-                                id: groupContent
-                                anchors.fill: parent
-                                anchors.margins: Kirigami.Units.largeSpacing
-                                spacing: Kirigami.Units.smallSpacing
+                            Kirigami.Heading {
+                                objectName: "group:" + modelData.groupKey
+                                level: 3
+                                text: modelData.groupLabel
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
 
-                                Kirigami.Heading {
-                                    objectName: "group:" + model.label
-                                    level: 3
-                                    text: model.label
-                                    wrapMode: Text.WordWrap
-                                    Layout.fillWidth: true
-                                }
-
-                                Kirigami.Separator {
-                                    Layout.fillWidth: true
-                                }
+                            Kirigami.Separator {
+                                Layout.fillWidth: true
                             }
                         }
-                    }
 
-                    DelegateChoice {
-                        roleValue: "button"
-                        delegate: AppButton {
-                            objectName: model.key
-                            text: model.label
-                            variant: model.variant !== "" ? model.variant : "primary"
-                            iconGlyph: model.icon
-                            tooltipText: model.tooltip
-                            enabled: model.enabled
-                            Layout.columnSpan: 2
-                            onClicked: {
-                                if (model.confirm !== "") {
-                                    confirmDialog.confirmText = model.confirm
-                                    confirmDialog.buttonKey = model.key
-                                    confirmDialog.open()
-                                } else {
-                                    bridge.click(model.key)
+                        // Widgets da section
+                        Repeater {
+                            model: modelData.widgets
+
+                            delegate: Loader {
+                                required property var modelData
+
+                                Layout.fillWidth: true
+                                sourceComponent: {
+                                    if (modelData.type === "button") return buttonComp
+                                    if (modelData.type === "alert") return alertComp
+                                    if (modelData.type === "status") return statusComp
+                                    if (modelData.type === "summary") return summaryComp
+                                    if (modelData.type === "code") return codeComp
+                                    return fieldComp
+                                }
+
+                                Component {
+                                    id: buttonComp
+                                    AppButton {
+                                        objectName: modelData.key
+                                        text: modelData.label
+                                        variant: modelData.variant !== "" ? modelData.variant : "primary"
+                                        iconGlyph: modelData.icon
+                                        tooltipText: modelData.tooltip
+                                        enabled: modelData.enabled
+                                        onClicked: {
+                                            if (modelData.confirm !== "") {
+                                                confirmDialog.confirmText = modelData.confirm
+                                                confirmDialog.buttonKey = modelData.key
+                                                confirmDialog.open()
+                                            } else {
+                                                bridge.click(modelData.key)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Component {
+                                    id: alertComp
+                                    AppAlert {
+                                        text: modelData.label
+                                        tone: modelData.tone !== "" ? modelData.tone : "info"
+                                        title: modelData.title
+                                    }
+                                }
+
+                                Component {
+                                    id: statusComp
+                                    AppStatus {
+                                        label: modelData.label
+                                        value: modelData.value
+                                        tone: modelData.tone !== "" ? modelData.tone : "neutral"
+                                    }
+                                }
+
+                                Component {
+                                    id: summaryComp
+                                    AppSummary {
+                                        entries: modelData.entries
+                                    }
+                                }
+
+                                Component {
+                                    id: codeComp
+                                    AppCode {
+                                        code: modelData.value
+                                        title: modelData.title
+                                    }
+                                }
+
+                                Component {
+                                    id: fieldComp
+                                    OptionField {
+                                        objectName: "field:" + modelData.key
+                                        optId: modelData.key
+                                        type: modelData.type
+                                        label: modelData.label
+                                        value: modelData.value
+                                        choices: modelData.choices
+                                        required: false
+                                        error: modelData.error
+                                        help: modelData.help
+                                        minimum: modelData.minimum
+                                        maximum: modelData.maximum
+                                        step: modelData.step
+                                        filters: modelData.filters
+                                        multiple: modelData.multiple
+                                        url: modelData.url
+                                        enabled: modelData.enabled
+                                        readonly: modelData.readonly
+                                        placeholder: modelData.placeholder
+                                        style: modelData.style
+                                        mode: modelData.mode
+                                    }
                                 }
                             }
-                        }
-                    }
-
-                    DelegateChoice {
-                        roleValue: "alert"
-                        delegate: AppAlert {
-                            text: model.label
-                            tone: model.tone !== "" ? model.tone : "info"
-                            title: model.title
-                            Layout.columnSpan: 2
-                        }
-                    }
-
-                    DelegateChoice {
-                        roleValue: "status"
-                        delegate: AppStatus {
-                            label: model.label
-                            value: model.value
-                            tone: model.tone !== "" ? model.tone : "neutral"
-                            Layout.columnSpan: 2
-                        }
-                    }
-
-                    DelegateChoice {
-                        roleValue: "summary"
-                        delegate: AppSummary {
-                            entries: model.entries
-                            Layout.columnSpan: 2
-                        }
-                    }
-
-                    DelegateChoice {
-                        roleValue: "code"
-                        delegate: AppCode {
-                            code: model.value
-                            title: model.title
-                            Layout.columnSpan: 2
-                        }
-                    }
-
-                    DelegateChoice {
-                        roleValue: "footer_button"
-                        delegate: Item { visible: false; height: 0 }
-                    }
-
-                    DelegateChoice {
-                        delegate: OptionField {
-                            objectName: "field:" + model.key
-                            optId: model.key
-                            type: model.type
-                            label: model.label
-                            value: model.value
-                            choices: model.choices
-                            required: false
-                            error: model.error
-                            help: model.help
-                            minimum: model.minimum
-                            maximum: model.maximum
-                            step: model.step
-                            filters: model.filters
-                            multiple: model.multiple
-                            url: model.url
-                            enabled: model.enabled
-                            readonly: model.readonly
-                            placeholder: model.placeholder
-                            style: model.style
-                            mode: model.mode
-                            Layout.columnSpan: 2
                         }
                     }
                 }

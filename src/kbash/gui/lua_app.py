@@ -314,6 +314,49 @@ class LuaBridge(QObject):
     def _get_footer_widgets(self) -> QObject:
         return self._footer_model
 
+    @Slot(result="QVariantList")
+    def getSections(self) -> list[dict[str, Any]]:
+        """Retorna sections agrupadas para o QML."""
+        result = []
+        for section in self._app.sections():
+            group = section["group"]
+            widgets = section["widgets"]
+            result.append({
+                "groupLabel": group.label if group else "",
+                "groupKey": group.key if group else "",
+                "widgets": [
+                    {
+                        "key": w.key,
+                        "type": w.type,
+                        "label": w.label,
+                        "value": w.value,
+                        "choices": list(w.choices),
+                        "minimum": w.minimum,
+                        "maximum": w.maximum,
+                        "step": w.step,
+                        "help": w.help,
+                        "filters": list(w.filters),
+                        "multiple": w.multiple,
+                        "url": w.url,
+                        "error": w.error,
+                        "tone": w.tone,
+                        "title": w.title,
+                        "entries": [list(e) for e in w.entries],
+                        "variant": w.variant,
+                        "icon": w.icon,
+                        "tooltip": w.tooltip,
+                        "enabled": w.enabled,
+                        "confirm": w.confirm,
+                        "readonly": w.readonly,
+                        "placeholder": w.placeholder,
+                        "style": w.style,
+                        "mode": w.mode,
+                    }
+                    for w in widgets
+                ],
+            })
+        return result
+
     def _get_app_icon(self) -> str:
         return self._app._app_icon or "application-x-executable"
 
