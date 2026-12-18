@@ -1,4 +1,4 @@
-// Fachada de ícone — Kirigami (SPEC.md §3 regra 5): nome de tema ou arquivo.
+// Fachada de ícone — Kirigami: nome de tema ou arquivo.
 import QtQuick
 import org.kde.kirigami as Kirigami
 

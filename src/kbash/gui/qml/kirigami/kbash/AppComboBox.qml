@@ -1,4 +1,4 @@
-// Fachada de lista suspensa — Kirigami (SPEC.md §3 regra 5).
+// Fachada de lista suspensa — Kirigami.
 // Sem Kirigami.ComboBox (não existe): QtQuick.Controls com estilo Breeze.
 import QtQuick
 import QtQuick.Controls

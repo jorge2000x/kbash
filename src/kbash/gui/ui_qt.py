@@ -1,7 +1,7 @@
-"""Provedor de UI da GUI: os diálogos QML (SPEC.md §8.5, §10.2).
+"""Provedor de UI da GUI: os diálogos QML.
 
 ``ask()`` é chamado pela thread do IPC e **bloqueia lá**, nunca na thread da GUI
-(§10.4): o pedido é entregue como sinal Qt, o QML mostra o diálogo e chama
+: o pedido é entregue como sinal Qt, o QML mostra o diálogo e chama
 :meth:`QtUi.resolve` quando o usuário responde.
 """
 
@@ -21,7 +21,7 @@ TIMEOUT = 3600.0
 
 
 class QtUi(QObject):
-    """Implementa :class:`~kbash.core.ui.Ui` sobre o QML (§8.5)."""
+    """Implementa :class:`~kbash.core.ui.Ui` sobre o QML."""
 
     promptRequested = Signal(str, str, str, str, "QVariant", "QStringList", bool, bool, str, str)
     notifyRaised = Signal(str, str)
@@ -63,7 +63,7 @@ class QtUi(QObject):
         self.notifyRaised.emit(text, level)
 
     def close(self) -> None:
-        """§7.4 — cancela tudo que estiver esperando resposta."""
+        """cancela tudo que estiver esperando resposta."""
         with self._lock:
             pending = list(self._pending.items())
             self._pending.clear()

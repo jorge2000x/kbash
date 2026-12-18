@@ -1,4 +1,4 @@
-// Fachada de página — Kirigami (SPEC.md §3 regra 5, §10.1).
+// Fachada de página — Kirigami.
 //
 // A `Kirigami.Page` é um Flickable, e usá-la como `contentItem` de um
 // ScrollView deixa o ScrollView com **largura 0** — a coluna encolhe para a

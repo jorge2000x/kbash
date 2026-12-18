@@ -1,7 +1,7 @@
 # CLAUDE.md — regras para o agente neste repositório
 
 Regras gerais de desenvolvimento estão em `AGENTS.md`. A spec é `SPEC.md`:
-as regras de IA são §14 e a verificação formal do `core/` é §16. Em caso de
+as regras de IA são §7 e a verificação é §8. Em caso de
 conflito, vale a spec, e a mudança dela é proposta ao humano, não feita
 por conta própria.
 

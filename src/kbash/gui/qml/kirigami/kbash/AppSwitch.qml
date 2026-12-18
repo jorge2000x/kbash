@@ -1,4 +1,4 @@
-// Fachada de interruptor — Kirigami (SPEC.md §3 regra 5).
+// Fachada de interruptor — Kirigami.
 // Sem Kirigami.Switch (não existe): QtQuick.Controls com estilo Breeze.
 //
 // Indicador do Breeze (`Impl.SwitchIndicator`) com cores ajustadas para

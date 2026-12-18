@@ -1,4 +1,4 @@
-// Fachada de campo de texto — Kirigami (SPEC.md §3 regra 5).
+// Fachada de campo de texto — Kirigami.
 // Sem Kirigami.TextField (não existe): QtQuick.Controls com estilo Breeze.
 import QtQuick
 import QtQuick.Controls

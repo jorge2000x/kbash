@@ -1,4 +1,4 @@
-"""Diálogos, avisos e progresso que o script chama (os mesmos da API ``rt_*``, §8.4)."""
+"""Diálogos, avisos e progresso que o script chama."""
 
 from __future__ import annotations
 

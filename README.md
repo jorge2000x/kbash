@@ -19,5 +19,5 @@ O AppImage pode embutir um app (`payload/script.lua`): sem argumentos, abre esse
 Testes: `pytest` (a GUI roda com `QT_QPA_PLATFORM=offscreen` e exige o Kirigami).
 Portão completo: `tools/verificar.sh`.
 
-> `SPEC.md`, `AGENTS.md` e `INVARIANTS.md` ainda descrevem o antigo formato bash
-> `#@`; a revisão da spec depende de aprovação humana (ver `CLAUDE.md`).
+Documentação: `docs/LUA.md` (API), `SPEC.md` (arquitetura e regras), `AGENTS.md`/`CLAUDE.md`
+(desenvolvimento) e `INVARIANTS.md` (o que os testes garantem).

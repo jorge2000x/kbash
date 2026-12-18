@@ -1,4 +1,4 @@
-// Fachada de caixa de seleção — Kirigami (SPEC.md §3 regra 5).
+// Fachada de caixa de seleção — Kirigami.
 // `CheckBox` do QtQuick.Controls com o estilo Breeze; o `StepRow` usava um
 // `CheckBox` cru, quebrando a regra das fachadas.
 //

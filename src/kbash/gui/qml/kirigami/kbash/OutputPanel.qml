@@ -1,5 +1,5 @@
 // Saída somente-leitura com rolagem e "Copiar" (HIG: texto que o usuário pode
-// ler e copiar, sem TextArea editável). Usado pela saída de #@action.
+// ler e copiar, sem TextArea editável). Usado pela saída de comandos.
 // Altura cresce com o conteúdo até `maxHeight`, depois rola.
 import QtQuick
 import QtQuick.Controls

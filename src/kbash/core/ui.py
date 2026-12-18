@@ -21,7 +21,7 @@ Status = Literal["ok", "cancel"]
 
 @dataclass(frozen=True)
 class Prompt:
-    """Uma pergunta para o usuário (espelha ``PromptRequest`` do §7.3)."""
+    """Uma pergunta para o usuário (espelha ``PromptRequest``)."""
 
     id: str
     kind: Literal["confirm", "input", "choice", "number", "date", "time", "file", "text", "textbox"]
@@ -31,7 +31,7 @@ class Prompt:
     default: Any = None
     choices: tuple[str, ...] = ()
     multi: bool = False
-    #: §8.4: faixa de `number` (`""` = sem limite).
+    #: faixa de `number` (`""` = sem limite).
     minimum: str = ""
     maximum: str = ""
 
@@ -42,7 +42,7 @@ class Prompt:
 
 @dataclass(frozen=True)
 class Answer:
-    """Resposta do usuário, no formato esperado pelo transporte (§8.3)."""
+    """Resposta do usuário, no formato esperado pelo transporte."""
 
     status: Status = "ok"
     value: Any = ""

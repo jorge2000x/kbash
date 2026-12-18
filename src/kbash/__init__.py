@@ -1,4 +1,4 @@
-"""kbash — runtime com GUI que executa scripts bash anotados (SPEC.md §3)."""
+"""kbash — runtime de UI (Qt/Kirigami) para apps escritos em Lua."""
 
 __all__ = ["__version__"]
 

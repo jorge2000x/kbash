@@ -1,9 +1,9 @@
-// Janela de progresso dirigida pelo script — Kirigami (§8.4).
+// Janela de progresso dirigida pelo script — Kirigami.
 //
-// `rt_progresswin_start/update/done` (estilo `kdialog --progressbar`):
+// `window_start/update/done` (estilo `kdialog --progressbar`):
 // fire-and-forget, o script não espera resposta. Barra desenhada
 // à mão (a do Breeze cospe TypeError). Fechar (X ou Cancelar)
-// aborta a execução inteira (130, §7.4); `done` fecha sozinho.
+// aborta a execução inteira (130,); `done` fecha sozinho.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts

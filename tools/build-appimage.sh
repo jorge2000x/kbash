@@ -56,7 +56,7 @@ rm -rf "$BUILD"; mkdir -p "$APP/bin" "$APP/lib/python3.11"
 cp "$PY_BIN" "$APP/bin/python3"
 ln -sf python3 "$APP/bin/python"
 
-log "stdlib do Python, podada (§A2.3/A2.4)"
+log "stdlib do Python, podada"
 cp -a "$PY_STD/." "$APP/lib/python3.11/"
 find "$APP/lib/python3.11" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null || true
 find "$APP/lib/python3.11" -name '*.pyc' -delete 2>/dev/null || true
@@ -326,7 +326,7 @@ except Exception:
     export RT_PLATFORM_SET=1
 fi
 
-# sem argumentos: o runtime escolhe (SPEC §10.2.0): script embutido em
+# sem argumentos: o runtime escolhe: script embutido em
 # \$APPDIR/payload, ou a tela inicial se não houver um.
 # --- recuperação de abort ------------------------------------------------------
 # A init de plataforma passar NÃO garante que a RENDERIZAÇÃO suba. O Qt abre a

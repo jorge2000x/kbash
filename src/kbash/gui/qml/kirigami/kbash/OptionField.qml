@@ -1,4 +1,4 @@
-// Campo de opção por tipo — Kirigami (SPEC.md §4.3, §10.2.2).
+// Campo de opção por tipo — Kirigami.
 // Entradas via QtQuick.Controls com o estilo Breeze; senha via
 // `Kirigami.PasswordField`, que é o campo nativo e tem o botão de mostrar.
 import QtQuick
@@ -17,20 +17,20 @@ ColumnLayout {
     property bool required
     property string error
     property string help
-    // §4.3: faixa e passo (number/slider), globs (file)
+    // faixa e passo (number/slider), globs (file)
     property string minimum: ""
     property string maximum: ""
     property string step: ""
     property var filters
-    // §4.3: validação de texto e file múltiplo
+    // validação de texto e file múltiplo
     property string pattern: ""
     property string minlen: ""
     property string maxlen: ""
     property bool multiple: false
-    // §4.3: endereço do tipo `link` (o runtime só abre http/https)
+    // endereço do tipo `link` (o runtime só abre http/https)
     property string url: ""
 
-    // §4.3: `paragraph` e `link` só exibem; não têm valor nem linha OPT_*
+    // `paragraph` e `link` só exibem; não têm valor nem linha OPT_*
     readonly property bool isDisplay: root.type === "paragraph" || root.type === "link"
 
     spacing: Kirigami.Units.smallSpacing
@@ -190,7 +190,7 @@ ColumnLayout {
         text: qsTr("Procurar…")
         variant: "default"
         Layout.alignment: Qt.AlignLeft
-        // seleção pelo portal XDG (§10.1): o diálogo nativo abre
+        // seleção pelo portal XDG: o diálogo nativo abre
         // fora do processo; o resultado volta em filePicked
         onClicked: {
             if (root.type === "file")
@@ -289,7 +289,7 @@ ColumnLayout {
         }
     }
 
-    // §4.3 type=paragraph: texto só para leitura, na largura do formulário
+    // type=paragraph: texto só para leitura, na largura do formulário
     Label {
         visible: root.type === "paragraph"
         text: root.label
@@ -297,7 +297,7 @@ ColumnLayout {
         Layout.fillWidth: true
     }
 
-    // §4.3 type=link: texto com aparência de link (sublinhado, cor do tema) que
+    // type=link: texto com aparência de link (sublinhado, cor do tema) que
     // abre o endereço declarado no script
     Label {
         id: linkLabel

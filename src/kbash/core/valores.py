@@ -23,12 +23,12 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TIME_RE = re.compile(r"^\d{2}:\d{2}$")
 
 
-#: §4.3: inteiro ou decimal com sinal e expoente opcionais, só dígitos ASCII.
+#: inteiro ou decimal com sinal e expoente opcionais, só dígitos ASCII.
 _NUMERO_RE = re.compile(r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 
 
 def is_valid_number(value: str) -> bool:
-    """§4.3: `number`/`slider` aceitam inteiro ou decimal finito (sem ``nan``, ``inf`` nem ``_``)."""
+    """`number`/`slider` aceitam inteiro ou decimal finito (sem ``nan``, ``inf`` nem ``_``)."""
     texto = value.strip()
     if _NUMERO_RE.fullmatch(texto) is None:
         return False
@@ -42,7 +42,7 @@ def is_ascii_digits(value: str) -> bool:
 
 
 def is_valid_date(value: str) -> bool:
-    """§4.3: `date` exige ISO válido (`AAAA-MM-DD`, com mês/dia reais)."""
+    """`date` exige ISO válido (`AAAA-MM-DD`, com mês/dia reais)."""
     text = value.strip()
     if not DATE_RE.match(text):
         return False
@@ -54,7 +54,7 @@ def is_valid_date(value: str) -> bool:
 
 
 def is_valid_time(value: str) -> bool:
-    """§4.3: `time` exige `HH:MM` válido (00-23:00-59)."""
+    """`time` exige `HH:MM` válido (00-23:00-59)."""
     text = value.strip()
     if not TIME_RE.match(text):
         return False
@@ -66,7 +66,7 @@ def is_valid_time(value: str) -> bool:
 
 
 def is_allowed_link(url: str) -> bool:
-    """§4.3: ``link`` só abre ``http://`` ou ``https://`` com host e sem espaços/controles."""
+    """``link`` só abre ``http://`` ou ``https://`` com host e sem espaços/controles."""
     text = url.strip()
     if not text or any(ch.isspace() for ch in text):
         return False

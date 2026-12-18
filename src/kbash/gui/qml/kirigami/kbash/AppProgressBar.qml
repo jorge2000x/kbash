@@ -1,4 +1,4 @@
-// Fachada de barra de progresso (§10.2).
+// Fachada de barra de progresso.
 // Retângulos próprios: sem Kirigami.ProgressBar (não existe) e sem QQC
 // ProgressBar (o Breeze 6.7.5 cospe 16 TypeErrors por barra criada).
 import QtQuick

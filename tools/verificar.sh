@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Portão único de verificação do core (SPEC.md §16.4). Para no primeiro erro.
+# Portão único de verificação do core. Para no primeiro erro.
 #
-#   tools/verificar.sh                 # portão completo, mutmut incluso (§16)
+#   tools/verificar.sh                 # portão completo, mutmut incluso
 #   PULAR_MUTMUT=1 tools/verificar.sh  # sem o passo 5 (mutmut é opcional no CI)
 #   BASE=HEAD~3 tools/verificar.sh     # base usada só no cálculo de mutmut incremental
 #
@@ -14,7 +14,7 @@ PY="${PYTHON:-python3}"
 BASE="${BASE:-origin/main}"
 export PYTHONNOUSERSITE=1 QT_QPA_PLATFORM=offscreen
 
-# funções puras que o crosshair analisa (§16.3)
+# funções puras que o crosshair analisa
 CROSSHAIR_ALVOS=(
     kbash.lua.diff.operations
 )
@@ -42,7 +42,7 @@ echo "== 5/5 mutmut (módulos críticos; sobrevivente é falha)"
 SOBREVIVENTES=$("$PY" -m mutmut results | grep -cE "survived|no tests" || true)
 if [ "$SOBREVIVENTES" -ne 0 ]; then
     echo "falha: $SOBREVIVENTES mutante(s) sobreviveram. Veja: mutmut results / mutmut show <id>" >&2
-    echo "Mutante equivalente? Marque com '# pragma: no mutate' e o motivo (§16.4)." >&2
+    echo "Mutante equivalente? Marque com '# pragma: no mutate' e o motivo." >&2
     exit 1
 fi
 echo "verificação ok"

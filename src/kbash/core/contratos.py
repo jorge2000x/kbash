@@ -1,4 +1,4 @@
-"""Contratos do core (SPEC §16.3).
+"""Contratos do core.
 
 ``icontract`` é ferramenta de verificação (``dev``): em testes e no CI os
 contratos são checados; no AppImage, que não instala a dependência, os

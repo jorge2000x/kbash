@@ -1,4 +1,4 @@
-// Fachada de diálogo modal — Kirigami (SPEC.md §3 regra 5).
+// Fachada de diálogo modal — Kirigami.
 // Rodapé via QtQuick.Controls (sem DialogButtonBox no Kirigami).
 import QtQuick
 import QtQuick.Controls
@@ -16,13 +16,13 @@ Kirigami.Dialog {
     property alias refuseText: refuseButton.text
     property bool acceptVisible: true
     property bool rejectVisible: true
-    // Terceiro botão, no meio: o "Não" do confirm (§8.5). Sem ele o diálogo
+    // Terceiro botão, no meio: o "Não" do confirm. Sem ele o diálogo
     // de Sim/Não só tinha "Sim" e "Cancelar", e responder não era impossível.
     property bool refuseVisible: false
     property string acceptVariant: "primary"
     property string rejectVariant: "flat"
     property string refuseVariant: "default"
-    // para foco de teclado: Enter confirma (§8.2 — o input já
+    // para foco de teclado: Enter confirma (o input já
     // tinha Enter; choice/confirm não tinham nada focado).
     property alias defaultButton: acceptButton
     // gancho: o diálogo pode recusar o aceite pelo botão OK (ex.: validação de prompt);

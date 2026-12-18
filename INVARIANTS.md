@@ -1,38 +1,27 @@
-# Invariantes do core
+# Invariantes
 
-Uma por linha, em português simples (SPEC §16.2). Entre colchetes, o teste ou
-contrato que as verifica. `[pendente]` = ainda sem verificação.
+Uma por linha, em português simples. Entre colchetes, o teste ou contrato que a verifica.
 
-## Parser (`core/parser.py`)
+## Diferença de telas (`lua/diff.py`)
 
-- Qualquer texto de entrada termina com um script válido ou com `ParseError`/`ValidationError`, nunca com outra exceção. [tests/test_props_parser.py::test_nunca_levanta_outra_excecao]
-- Parsear o mesmo texto duas vezes dá o mesmo script. [tests/test_props_parser.py::test_determinismo]
-- Um script gerado com N opções, steps e ações devolve exatamente essas N declarações, com os mesmos ids. [tests/test_props_parser.py::test_declarado_e_obtido]
-- Ids de opções, steps e ações são únicos entre si. [tests/test_props_parser.py::test_ids_unicos]
-- Os grupos (`groups`) seguem a ordem da primeira declaração, com `""` para o bloco sem título. [tests/test_props_parser.py::test_ordem_dos_grupos]
-- A linha `#!` inicial não muda o resultado. [tests/test_props_parser.py::test_shebang_nao_muda_resultado]
-- `timeout` de step e de ação é nulo ou maior que zero. [tests/test_props_parser.py::test_timeout_positivo]
+- Aplicar as operações de `operations(antiga, nova)` à lista antiga dá a lista nova. [contrato `ensure` de `operations`; tests/test_lua_app.py::test_operacoes_transformam_a_lista_antiga_na_nova]
+- Duas listas iguais só geram atualizações, nunca inserção nem remoção. [tests/test_lua_app.py::test_lista_igual_so_atualiza]
 
-## Planner (`core/planner.py`)
+## Valores (`core/valores.py`)
 
-- `resolve` devolve exatamente o fecho da seleção (mais os `required`) pelas dependências, conferido por força bruta. [tests/test_props_planner.py::test_fecho_igual_ao_oraculo]
-- Em `resolve`, cada dependência presente vem antes do step que depende dela. [tests/test_props_planner.py::test_dependencias_antes]
-- `resolve` é idempotente: resolver o resultado de novo dá o mesmo resultado. [tests/test_props_planner.py::test_idempotencia]
-- `auto_added` é exatamente o que entrou além da seleção explícita e dos `required`. [tests/test_props_planner.py::test_auto_added_exato]
-- Step inexistente na seleção é erro de validação, não é ignorado. [tests/test_props_planner.py::test_selecao_desconhecida_erra]
+- Número aceito é inteiro ou decimal finito com dígitos ASCII; `nan`, `inf`, `_` e dígitos Unicode são recusados. [tests/test_valores.py]
+- Data só é válida no formato `AAAA-MM-DD` com mês e dia reais; hora, em `HH:MM` de 00:00 a 23:59. [tests/test_valores.py]
+- Link só é aceito com `http`/`https`, host, e sem espaço nem controle. [tests/test_valores.py]
 
-## Protocolo IPC (`core/ipc.py`)
+## App Lua (`lua/app.py`)
 
-- Escapar e desescapar um texto devolve o próprio texto. [tests/test_props_ipc.py::test_escape_roundtrip]
-- A resposta codificada é uma única linha terminada em quebra de linha, mesmo para valores longos. [tests/test_props_ipc.py::test_uma_linha]
-- Se a resposta for truncada, o valor que chega ao script é um prefixo do valor original. [tests/test_props_ipc.py::test_truncamento_preserva_prefixo]
-- Para valores curtos, codificar e decodificar devolve id, status e valor exatamente. [tests/test_props_ipc.py::test_roundtrip_curto]
-- Chave de variável aceita só `[A-Za-z_][A-Za-z0-9_]*`. [tests/test_props_ipc.py::test_chave_de_variavel]
+- Widgets saem na ordem de `tela()`; `nil` e `false` no meio da tabela não cortam a lista. [tests/test_lua_app.py::test_nil_e_false_no_meio_nao_cortam_a_tela]
+- Chaves de widget são únicas, mesmo com rótulos iguais, e não mudam quando outro widget aparece antes. [tests/test_lua_app.py::test_chaves_unicas_mesmo_com_rotulos_iguais]
+- Valor inválido mostra erro no campo e não altera `estado`. [tests/test_lua_app.py::test_valor_invalido_mostra_erro]
+- `tela()` não abre diálogos. [tests/test_lua_app.py::test_tela_nao_pode_perguntar]
+- Erro num botão não derruba o app, e `os.exit` não encerra o processo. [tests/test_lua_app.py::test_erro_no_botao_vira_excecao_e_o_app_continua, test_os_exit_nao_derruba_o_programa]
+- Cancelar o progresso interrompe o botão. [tests/test_lua_app.py::test_progresso_cancelado_interrompe]
 
-## Ações (`core/actions.py`)
+## Janela (`gui/lua_app.py`)
 
-- O ambiente de uma ação tem `OPT_*` para toda opção com valor. [tests/test_props_actions.py::test_opt_para_toda_opcao]
-- Opção oculta (`needs_step` fora da seleção) entra com o `default`, não com o valor da tela. [tests/test_props_actions.py::test_oculta_usa_default]
-- O status de uma ação é sempre um de `ok`, `failed`, `timeout`, `error`. [tests/test_actions_run.py::test_error_status_when_process_cannot_start]
-- `ok` só com código de saída 0. [tests/test_actions_run.py::test_success_status_and_exit_code]
-- A saída devolvida tem no máximo `OUTPUT_LINES` linhas. [tests/test_actions_run.py::test_output_is_limited_to_last_lines]
+- O foco e o texto de um campo sobrevivem ao redesenho. [tests/test_lua_gui.py]

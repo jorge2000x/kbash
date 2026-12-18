@@ -1,4 +1,4 @@
-// Paleta via Kirigami.Theme (SPEC.md §10.1 — tema claro/escuro do sistema).
+// Paleta via Kirigami.Theme(tema claro/escuro do sistema).
 //
 // Regra: o app NÃO tem paleta própria. As cores saem do Kirigami, que já
 // segue o tema do sistema, e o Breeze desenha os controles com a paleta dele.

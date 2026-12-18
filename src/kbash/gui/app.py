@@ -86,7 +86,7 @@ def icone_do_bundle(environ: Mapping[str, str] | None = None) -> Path | None:
 
 
 def kirigami_available(engine: Any = None, version: str = KIRIGAMI_VERSION) -> bool:
-    """§10.1 — ``True`` se o módulo ``org.kde.kirigami`` carrega nesta máquina.
+    """``True`` se o módulo ``org.kde.kirigami`` carrega nesta máquina.
 
     Faz um *probe* de verdade: compila e instancia um ``QtObject`` que importa
     o Kirigami. Precisa de QGuiApplication (com QCoreApplication o processo
@@ -119,7 +119,7 @@ def kirigami_available(engine: Any = None, version: str = KIRIGAMI_VERSION) -> b
 
 
 def new_application(name: str) -> tuple[Any, Any]:
-    """``QGuiApplication`` + engine com estilo, ícone e fonte; exige o Kirigami (§10.1)."""
+    """``QGuiApplication`` + engine com estilo, ícone e fonte; exige o Kirigami."""
     from PySide6.QtGui import QGuiApplication, QIcon
     from PySide6.QtQml import QQmlApplicationEngine
 
@@ -133,7 +133,7 @@ def new_application(name: str) -> tuple[Any, Any]:
     app.setWindowIcon(QIcon(str(icone)) if icone is not None else QIcon.fromTheme("system-software-install"))
     _fonte_base(app)
     engine = QQmlApplicationEngine()
-    # §10.1 — só existe a fachada Kirigami; sem o módulo no sistema, erro alto
+    # só existe a fachada Kirigami; sem o módulo no sistema, erro alto
     # antes de criar a ponte (que já ligaria timer e threads).
     if not kirigami_available(engine):
         raise RuntimeError(

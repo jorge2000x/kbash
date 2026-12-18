@@ -1,4 +1,4 @@
-"""Validação de respostas de prompt number/date/time (§4.3), fonte única para terminal e QML."""
+"""Validação de respostas de prompt number/date/time, fonte única para terminal e QML."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
-// Fachada de botão de rádio — Kirigami (SPEC.md §3 regra 5).
+// Fachada de botão de rádio — Kirigami.
 // `RadioButton` do QtQuick.Controls com o estilo Breeze.
-// Sem política de Layout embutida: quem usa decide (§10.1).
+// Sem política de Layout embutida: quem usa decide.
 import QtQuick
 import QtQuick.Controls
 

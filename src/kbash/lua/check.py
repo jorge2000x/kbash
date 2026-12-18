@@ -10,7 +10,7 @@ from ..core.ui import NoneUi
 from .app import LuaApp, LuaAppError
 
 
-@ensure(lambda result: result in (0, 2), "0 = ok, 2 = inválido (§12)")
+@ensure(lambda result: result in (0, 2), "0 = ok, 2 = inválido")
 def check_lua(target: Path, out: TextIO) -> int:
     """O topo do script e ``tela()`` rodam; nenhum botão é acionado."""
     try:

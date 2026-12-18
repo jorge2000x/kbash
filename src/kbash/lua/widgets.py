@@ -10,7 +10,7 @@ from ..core.contratos import require
 from ..core.valores import is_valid_number
 from ..core.validacao import erro_de_entrada
 
-#: nome em Lua → tipo do widget (os tipos de campo são os de ``#@option``, SPEC.md §4.3)
+#: nome em Lua → tipo do widget
 KINDS = {
     "input": "string",
     "input_password": "password",

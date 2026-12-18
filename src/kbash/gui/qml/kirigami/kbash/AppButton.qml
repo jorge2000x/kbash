@@ -1,4 +1,4 @@
-// Fachada de botão — Kirigami (SPEC.md §3 regra 5, §10.1).
+// Fachada de botão — Kirigami.
 // Button nativo, sem background/contentItem próprios: quem pinta é o
 // estilo Breeze (primary = highlighted, flat = flat).
 // variant: "default" | "primary" | "danger" | "flat"
@@ -11,7 +11,7 @@ Button {
     property string variant: "default"
     property string iconGlyph: ""
 
-    // O Breeze não tem um papel "destrutivo" (§10.1: sem background/contentItem
+    // O Breeze não tem um papel "destrutivo" (sem background/contentItem
     // próprios, quem pinta é o estilo), então "danger" reusa o destaque de
     // "primary": é o que o run traz de atenção. O rótulo é que diz o que é.
     highlighted: variant === "primary" || variant === "danger"

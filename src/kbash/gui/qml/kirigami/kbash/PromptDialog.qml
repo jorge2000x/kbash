@@ -1,4 +1,4 @@
-// Diálogo de prompt do protocolo §8.2 — Kirigami.
+// Diálogo de prompt do protocolo Kirigami.
 // Entradas via QtQuick.Controls (sem TextField/CheckBox no Kirigami).
 import QtQuick
 import QtQuick.Controls
@@ -47,10 +47,9 @@ AppDialog {
         if (beforeAccept())
             root.accept()
     }
-    // informativo: fechar (X ou Esc) é ok, não cancel (§8.2 —
-    // kdialog --textbox também só tem OK)
+    // informativo: fechar (X ou Esc) é ok, não cancel (como o kdialog --textbox, que só tem OK)
     readonly property bool isTextbox: kind === "textbox"
-    // rt.sh manda y/n já como booleano (§8.4): o botão do meio vira o
+    // o Lua manda sim/não como booleano: o botão do meio vira o
     // "padrão" (destacado), igual ao hint [S/n] do terminal.
     readonly property bool defaultYes: promptDefault === true
 
@@ -70,17 +69,17 @@ AppDialog {
     acceptVariant: !isConfirm || defaultYes ? "primary" : "default"
     refuseVariant: defaultYes ? "default" : "primary"
     // sem fechamento por Esc/clique fora: só os botões respondem, senão o
-    // script fica preso esperando (§7.4). O textbox é informativo: Esc fecha.
+    // script fica preso esperando. O textbox é informativo: Esc fecha.
     closePolicy: isTextbox ? Popup.CloseOnEscape : Popup.NoAutoClose
     onRejected: bridge.cancelPrompt(requestId)
     // O "x" do cabeçalho do Kirigami.Dialog fecha sem passar por `rejected`.
-    // Sem isto o script ficava esperando resposta até o timeout de 1 h (§7.4).
+    // Sem isto o script ficava esperando resposta até o timeout de 1 h.
     // Respondendo duas vezes não faz mal: o provedor já não tem a pendência.
     // No textbox, fechar é responder vazio (nunca cancel).
     onClosed: isTextbox ? bridge.answer(requestId, "") : bridge.cancelPrompt(requestId)
     onRefused: {
         // Responder "não" NÃO é cancelar: o script recebe status "ok" com o
-        // valor "no" (core/ipc.py §8.3) e segue o seu caminho normal.
+        // valor "no" (core/ipc.py) e segue o seu caminho normal.
         bridge.answer(requestId, false)
     }
 
@@ -149,7 +148,7 @@ AppDialog {
         AppButton {
             text: qsTr("Procurar…")
             variant: "flat"
-            // portal XDG (§10.1): preenche o campo, sem aceitar sozinho
+            // portal XDG: preenche o campo, sem aceitar sozinho
             onClicked: bridge.pickOpenFile("prompt:" + requestId, root.promptLabel, false)
         }
     }

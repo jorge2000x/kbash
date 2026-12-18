@@ -15,7 +15,9 @@ function tela()                    -- redesenhada após cada campo ou botão
 end
 ```
 
-Rodar: `kbash run app.lua` · validar: `kbash check app.lua`.
+Rodar: `kbash app.lua` (ou `kbash run app.lua`) · validar: `kbash check app.lua` (sai com 0, ou 2 se o app é inválido).
+
+Exemplos em `examples/`: `widgets.lua` (todos os widgets), `servico.lua`, `sober.lua`.
 
 ## Widgets
 
@@ -41,6 +43,27 @@ mudança); em `input_file`, `multiple`. `nil` e `false` dentro da tabela são ig
 `window_update(valor, texto)` / `window_done()` · `fail(mensagem)`.
 
 Diálogo cancelado devolve `nil` (`confirm`: `false`). `tela()` não pode abrir diálogos.
+
+## Comandos do sistema
+
+O runtime não tem API de shell: use a biblioteca padrão do Lua.
+
+```lua
+button { "Ver espaço", run = function()
+  local f = io.popen("df -h /home 2>&1")      -- captura a saída
+  show_text("Espaço", f:read("*a")); f:close()
+  if os.execute("systemctl --user restart foo") ~= 0 then   -- Lua 5.1: devolve o código de saída
+    fail("não consegui reiniciar")
+  end
+end }
+```
+
+Os botões rodam numa thread de trabalho: um comando demorado não trava a janela.
+`os.exit` é bloqueado (`print` vai para o log da tela).
+
+## Distribuir
+
+`PAYLOAD=app.lua tools/build-appimage.sh` embute o app no AppImage; sem argumentos, ele abre esse app.
 
 ## Ainda não funciona
 

@@ -13,7 +13,7 @@ dependencies = ["lupa>=2.6"]
 
 [project.optional-dependencies]
 gui = []
-# verificação do core (SPEC §16): só ferramentas de dev, nenhuma em runtime
+# verificação do core: só ferramentas de dev, nenhuma em runtime
 dev = [
     "pytest>=7",
     "ruff",
@@ -35,7 +35,7 @@ pythonpath = ["src"]
 filterwarnings = ["error::DeprecationWarning:kbash.*"]
 
 [tool.ruff]
-line-length = 110  # estilo já usado no código; SPEC §16.3
+line-length = 110  # estilo já usado no código;
 
 [tool.ruff.lint]
 select = ["E", "F", "B", "S", "UP", "SIM", "RUF"]
@@ -47,12 +47,12 @@ select = ["E", "F", "B", "S", "UP", "SIM", "RUF"]
 "tests/**" = ["S101", "S108", "S105", "S603", "S607"]
 
 [tool.pyright]
-# SPEC §16.3: basic agora; sobe para strict pasta por pasta.
+# basic agora; sobe para strict pasta por pasta.
 # Escopo: o core (Python puro). gui/ depende de PySide e fica fora do portão.
 typeCheckingMode = "basic"
 include = ["src/kbash/core"]
 
-# SPEC §16.3/§16.4: mutação só nos módulos críticos.
+# mutação só nos módulos críticos.
 [tool.mutmut]
 # o mutmut copia só os módulos mutados; o resto do pacote e os testes vão junto
 also_copy = ["src/kbash", "tests", "examples", "pyproject.toml"]
@@ -61,7 +61,7 @@ source_paths = [
     "src/kbash/core/validacao.py",
     "src/kbash/lua/diff.py",
 ]
-# só os testes puros: GUI (Qt) fica fora da mutação (SPEC §16.1)
+# só os testes puros: GUI (Qt) fica fora da mutação
 pytest_add_cli_args_test_selection = [
     "tests/test_valores.py",
     "tests/test_erro_de_entrada.py",
