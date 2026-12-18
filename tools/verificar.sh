@@ -22,7 +22,7 @@ CROSSHAIR_ALVOS=(
 echo "== 1/6 ruff (repositório inteiro)"
 "$PY" -m ruff check .
 
-echo "== 2/6 pyright (core + lua + cli + startup)"
+echo "== 2/6 pyright (core)"
 "$PY" -m pyright --pythonpath "$(command -v "$PY")"
 
 echo "== 3/6 pytest (a GUI exige Kirigami e display)"

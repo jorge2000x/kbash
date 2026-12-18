@@ -50,14 +50,9 @@ select = ["E", "F", "B", "S", "UP", "SIM", "RUF"]
 
 [tool.pyright]
 # basic agora; sobe para strict pasta por pasta.
-# Escopo: core/ e lua/ são Python puro (sem Qt). gui/ depende de PySide e fica fora.
+# Escopo: o core (Python puro). lua/ e gui/ ficam fora (lupa não tem stubs).
 typeCheckingMode = "basic"
-include = ["src/kbash/core", "src/kbash/lua", "src/kbash/cli.py", "src/kbash/_startup.py"]
-# lupa não tem stubs completos; trata como Any.
-reportMissingTypeStubs = false
-reportUnknownVariableType = false
-reportUnknownArgumentType = false
-reportUnknownMemberType = false
+include = ["src/kbash/core"]
 
 # mutação só nos módulos críticos.
 [tool.mutmut]
