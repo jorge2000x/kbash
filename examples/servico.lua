@@ -8,12 +8,17 @@ local function aspas(s) return "'" .. s:gsub("'", "'\\''") .. "'" end
 
 local function saida(comando)
   local cano = io.popen(comando .. " 2>&1")
+  if not cano then return "" end
   local texto = cano:read("*a")
   cano:close()
   return (texto:gsub("%s+$", ""))
 end
 
 function consultar()
+  if estado.nome == "" then
+    estado.situacao = "informe o nome do serviço"
+    return
+  end
   estado.situacao = saida("systemctl --user is-active " .. aspas(estado.nome))
 end
 

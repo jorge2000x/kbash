@@ -366,13 +366,17 @@ _rt_log_dir() {
     done
     echo /dev/null
 }
-RT_LOG="\$(_rt_log_dir)/kbash.err.log"
-[ -w "\$(dirname "\$RT_LOG")" ] || RT_LOG=/dev/null
+RT_LOG_DIR="\$(_rt_log_dir)"
+if [ "\$RT_LOG_DIR" = "/dev/null" ]; then
+    RT_LOG=/dev/null
+else
+    RT_LOG="\$RT_LOG_DIR/kbash.err.log"
+    [ -w "\$(dirname "\$RT_LOG")" ] || RT_LOG=/dev/null
+fi
 # só a última execução interessa: trunca a cada start
 if [ "\$RT_LOG" != /dev/null ]; then : >"\$RT_LOG"; fi
 _run() {
     "\$APPDIR/usr/bin/python3" -m kbash "\$@" 2>>"\$RT_LOG" || return \$?
-    return 0
     return \$?
 }
 
@@ -387,7 +391,7 @@ if [ "\$_rc" = 134 ] && [ -z "\${RT_SOFTWARE_RETRY:-}" ]; then
     export LIBGL_ALWAYS_SOFTWARE=1
     export RT_SOFTWARE_RETRY=1
     _run "\$@"; _rc=\$?
-    [ "\$_rc" = 134 ] && echo "sobrevive ao retry em software; o log tem o qFatal original." >&2
+    [ "\$_rc" = 134 ] && echo "ainda abortou após retry em software; o log tem o qFatal original." >&2
 fi
 
 exit \$_rc
