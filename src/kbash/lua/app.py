@@ -66,6 +66,7 @@ class LuaApp:
             unpack_returned_tuples=True, register_eval=False, register_builtins=False
         )
         self._widgets: dict[str, tuple[Any, Widget]] = {}
+        self._footer_widgets: list[Widget] = []
         self._pending: dict[str, str] = {}  # texto inválido pendente (key -> texto)
         self._dialogs = Dialogs(self)
         self._install()
@@ -107,6 +108,7 @@ class LuaApp:
     def render(self) -> list[Widget]:
         """Chama ``tela()`` e devolve os widgets, na ordem."""
         self._rendering = True
+        self._footer_widgets = []
         try:
             self._initialized = False
             found = self._build()
@@ -124,6 +126,10 @@ class LuaApp:
         self._widgets = found
         return [widget for _table, widget in found.values()]
 
+    def footer_widgets(self) -> list[Widget]:
+        """Widgets do rodapé da janela (tipo ``footer_button``)."""
+        return list(self._footer_widgets)
+
     def _build(self) -> dict[str, tuple[Any, Widget]]:
         found: dict[str, tuple[Any, Widget]] = {}
         self._walk(self._runtime.globals()["tela"](), found, 0)
@@ -139,6 +145,9 @@ class LuaApp:
                 self._walk(item, found, depth + 1)
                 continue
             widget = self._widget(item, found)
+            if widget.type == "footer_button":
+                self._footer_widgets.append(widget)
+                continue
             if widget.type != "paragraph" or widget.label:
                 found[widget.key] = (item, widget)
             if widget.type == "group":
@@ -172,10 +181,12 @@ class LuaApp:
             else:
                 value = to_field(kind, self._read_state(kind, str(bind), table),
                                  multiple=bool(table["multiple"]))
-        # Widgets visuais (alert, status, summary, code) — sem bind, sem value
+        # Widgets visuais (alert, status, summary, code, footer_button) — sem bind, sem value
         tone = _text(table["tone"])
         title = _text(table["title"])
         entries = ()
+        if kind == "footer_button" and not tone:
+            tone = "default"
         if kind == "summary":
             raw_entries = table["entries"] if table["entries"] is not None else table[2]
             if lua_type(raw_entries) == "table":

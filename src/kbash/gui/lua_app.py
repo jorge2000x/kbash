@@ -41,14 +41,24 @@ __all__ = ["LuaBridge", "WidgetModel", "create_lua_engine", "launch_lua"]
 OUTPUT_LINES = 500
 
 _ROLES = ("key", "type", "label", "value", "choices", "minimum", "maximum", "step",
-          "help", "filters", "multiple", "url", "error")
+          "help", "filters", "multiple", "url", "error", "tone", "title", "entries")
 
 Index = QModelIndex | QPersistentModelIndex
 
 
 def _role_value(widget: Widget, name: str) -> Any:
     value = getattr(widget, name)
-    return list(value) if isinstance(value, tuple) else value
+    if isinstance(value, tuple):
+        return [_role_value_item(v) for v in value]
+    return value
+
+
+def _role_value_item(value: Any) -> Any:
+    if isinstance(value, tuple):
+        return [_role_value_item(v) for v in value]
+    if isinstance(value, list):
+        return [_role_value_item(v) for v in value]
+    return value
 
 
 class WidgetModel(QAbstractListModel):
@@ -128,6 +138,7 @@ class LuaBridge(QObject):
         self._desktop.filePicked.connect(self.filePicked)
         self._desktop.notifyRaised.connect(self.notifyRaised)
         self._model = WidgetModel(self)
+        self._footer_model = WidgetModel(self)
         self._info = {"title": script.stem, "description": ""}
         self._busy = False
         self._error = ""
@@ -207,6 +218,7 @@ class LuaBridge(QObject):
     def _on_done(self, data: dict[str, Any]) -> None:
         if data["screen"] is not None:
             self._model.replace(data["screen"])
+            self._footer_model.replace(self._app.footer_widgets())
         self._info = {"title": data["title"], "description": data["description"]}
         self.infoChanged.emit()
         self._error = data["error"]
@@ -284,11 +296,15 @@ class LuaBridge(QObject):
     def _get_widgets(self) -> QObject:
         return self._model
 
+    def _get_footer_widgets(self) -> QObject:
+        return self._footer_model
+
     scriptName = Property(str, _get_title, notify=infoChanged)
     scriptDescription = Property(str, _get_description, notify=infoChanged)
     scriptIcon = Property(str, lambda self: "application-x-executable", constant=True)
     scriptIconFile = Property(str, lambda self: "", constant=True)
     widgets = Property(QObject, _get_widgets, constant=True)
+    footerWidgets = Property(QObject, _get_footer_widgets, constant=True)
     busy = Property(bool, lambda self: self._busy, notify=busyChanged)
     errorText = Property(str, lambda self: self._error, notify=errorChanged)
     output = Property(str, lambda self: "\n".join(self._output), notify=outputChanged)

@@ -32,6 +32,7 @@ KINDS = {
     "status": "status",
     "summary": "summary",
     "code": "code",
+    "footer_button": "footer_button",
 }
 
 FIELD_TYPES = frozenset(

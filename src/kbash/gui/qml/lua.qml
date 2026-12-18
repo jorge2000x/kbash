@@ -23,6 +23,30 @@ Kirigami.ApplicationWindow {
         iconFile: bridge.scriptIconFile
     }
 
+    footer: ToolBar {
+        visible: bridge.footerWidgets.rowCount() > 0
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: Kirigami.Units.largeSpacing
+            anchors.rightMargin: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.smallSpacing
+
+            Item { Layout.fillWidth: true }
+
+            Repeater {
+                model: bridge.footerWidgets
+
+                delegate: AppButton {
+                    required property var model
+                    text: model.label
+                    variant: model.tone !== "" ? model.tone : "default"
+                    onClicked: bridge.click(model.key)
+                }
+            }
+        }
+    }
+
     Action {
         shortcut: StandardKey.Quit
         onTriggered: window.close()
