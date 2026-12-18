@@ -11,6 +11,7 @@ from lupa.luajit21 import lua_type
 from ..core.contratos import require
 from ..core.errors import KbashError
 from ..core.ui import Prompt
+from .widgets import _text
 
 if TYPE_CHECKING:
     from .app import LuaApp

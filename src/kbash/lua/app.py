@@ -18,7 +18,7 @@ from ..core.errors import KbashError
 from ..core.ui import Ui
 from .dialogs import Dialogs
 from .widgets import (
-    FIELD_TYPES, KINDS, Widget, _float_to_str, field_error, from_field,
+    FIELD_TYPES, KINDS, Widget, _text, field_error, from_field,
     initial_value, to_field,
 )
 
@@ -383,12 +383,6 @@ def _items(tree: Any) -> list[Any]:
     if tree["__widget"] is not None:
         return [tree]
     return [tree[i] for i in _indexes(tree) if tree[i] is not False]
-
-
-def _text(value: Any) -> str:
-    if value is None:
-        return ""
-    return _float_to_str(value)
 
 
 def _strings(value: Any) -> tuple[str, ...]:

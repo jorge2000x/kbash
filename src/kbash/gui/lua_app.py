@@ -203,15 +203,14 @@ class LuaBridge(QObject):
             self.notifyRaised.emit(data["text"], data["level"])
         elif kind == "progress":
             self._on_progress(data)
-        elif kind == "flush":
+        elif kind == "flush" and not self._closed:
             # Força um redesenho da tela
-            if not self._closed:
-                try:
-                    screen = self._app.render()
-                    self._model.replace(screen)
-                    self._footer_model.replace(self._app.footer_widgets())
-                except LuaAppError:
-                    pass
+            try:
+                screen = self._app.render()
+                self._model.replace(screen)
+                self._footer_model.replace(self._app.footer_widgets())
+            except LuaAppError:
+                pass
 
     def _on_progress(self, data: dict[str, Any]) -> None:
         visible = data["op"] != "done"

@@ -104,6 +104,12 @@ def _float_to_str(value: Any) -> str:
     return str(value)
 
 
+def _text(value: Any) -> str:
+    if value is None:
+        return ""
+    return _float_to_str(value)
+
+
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")
 def to_field(kind: str, value: Any, multiple: bool = False) -> str:
     """Valor de ``estado`` → texto do campo (bool vira ``1``/``0``, lista usa vírgulas).
