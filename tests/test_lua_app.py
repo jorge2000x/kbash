@@ -241,6 +241,36 @@ def test_exemplos_carregam_e_desenham(nome):
     assert app.render()
 
 
+def test_ciclo_em_tabela_lua_detectado(tmp_path):
+    """Tabela autorreferente em tela() lança LuaAppError (depth limit)."""
+    app, _ = carrega(tmp_path, """
+        function tela()
+          local t = {}
+          t[1] = t  -- autorreferência
+          return t
+        end
+    """)
+    with pytest.raises(LuaAppError, match="profundidade"):
+        app.render()
+
+
+def test_bind_vazio_lanca_erro(tmp_path):
+    """Campo com bind = '' ou bind só espaços lança LuaAppError."""
+    app, _ = carrega(tmp_path, 'function tela() return { input { "Nome", bind = "" } } end')
+    with pytest.raises(LuaAppError, match="bind"):
+        app.render()
+
+
+def test_slider_invalido_mostra_erro_e_nao_altera_estado(tmp_path):
+    """Slider com valor inválido não altera estado."""
+    app, _ = carrega(tmp_path, 'function tela() return { slider { "V", bind = "v", min = 0, max = 100, default = 50 } } end')
+    widget = app.render()[0]
+    assert widget.error == ""
+    app.set_value(widget.key, "abc")
+    assert app.render()[0].error != ""
+    assert app._state()["v"] == 50
+
+
 chaves = st.lists(st.text(alphabet="abcdef", min_size=1, max_size=2), unique=True, max_size=12)
 
 

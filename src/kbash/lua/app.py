@@ -126,34 +126,29 @@ class LuaApp:
 
     def _build(self) -> dict[str, tuple[Any, Widget]]:
         found: dict[str, tuple[Any, Widget]] = {}
-        self._walk(self._runtime.globals()["tela"](), found, set())
+        self._walk(self._runtime.globals()["tela"](), found, 0)
         return found
 
-    def _walk(self, tree: Any, found: dict[str, tuple[Any, Widget]], seen: set[int]) -> None:
+    def _walk(self, tree: Any, found: dict[str, tuple[Any, Widget]], depth: int) -> None:
+        if depth > 100:
+            raise LuaAppError("profundidade máxima excedida em tela() (ciclo?)")
         for item in _items(tree):
             if lua_type(item) != "table":
                 raise LuaAppError(f"tela(): item inesperado ({item!r})")
-            item_id = id(item)
-            if item_id in seen:
-                raise LuaAppError("ciclo detectado em tela() (tabela autorreferente)")
             if item["__widget"] is None:  # lista dentro de lista (ex.: montada num laço)
-                seen.add(item_id)
-                self._walk(item, found, seen)
-                seen.discard(item_id)
+                self._walk(item, found, depth + 1)
                 continue
             widget = self._widget(item, found)
             if widget.type != "paragraph" or widget.label:
                 found[widget.key] = (item, widget)
             if widget.type == "group":
-                seen.add(item_id)
-                self._walk_children(item, found, seen)
-                seen.discard(item_id)
+                self._walk_children(item, found, depth + 1)
 
-    def _walk_children(self, group: Any, found: dict[str, tuple[Any, Widget]], seen: set[int]) -> None:
+    def _walk_children(self, group: Any, found: dict[str, tuple[Any, Widget]], depth: int) -> None:
         for index in _indexes(group):
             child = group[index]
             if index > 1 and child is not False:
-                self._walk(child, found, seen)
+                self._walk(child, found, depth)
 
     def _widget(self, table: Any, found: dict[str, tuple[Any, Widget]]) -> Widget:
         kind = str(table["__widget"])

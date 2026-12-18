@@ -91,3 +91,14 @@ def test_link_recusa_espaco_e_controle_no_meio(url: str) -> None:
 def test_link_ignora_espacos_nas_pontas_mas_nao_o_vazio() -> None:
     assert is_allowed_link("\t https://a.com \n") is True
     assert is_allowed_link("   ") is False
+
+
+@pytest.mark.parametrize("url", [
+    "http://evil.com\\foo",           # backslash
+    "https://127.0.0.1:0/",           # porta 0
+    "http://example.com:99999",       # porta inválida
+    "http://@example.com",            # @ sem username
+    "https://example.com\x85",        # controle C1 no final
+])
+def test_link_rejeita_casos_de_borda(url: str) -> None:
+    assert is_allowed_link(url) is False
