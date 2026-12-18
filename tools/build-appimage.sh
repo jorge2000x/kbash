@@ -34,14 +34,7 @@ PY_BIN="${PY_BIN:-/usr/bin/python3.11}"
 PY_STD="${PY_STD:-/usr/lib/python3.11}"
 BUILD="${BUILD:-/tmp/appdir}"
 SP="$VENV/lib/python3.11/site-packages"
-# O Qt do PySide6 TEM de ser o mesmo dos pacotes Ubuntu (6.10.2), senão os
-# plugins do Breeze/KF6 não carregam (qt6-base-private-abi). Falha cedo, aqui.
-QT_ESPERADO=6.10.2
-ls -d "$SP"/[Pp]y[Ss]ide6*-"$QT_ESPERADO".dist-info >/dev/null 2>&1 || {
-    echo "erro: o VENV precisa de PySide6 == $QT_ESPERADO (Qt dos pacotes Ubuntu)" >&2
-    echo "  $VENV/bin/pip install PySide6-Essentials==$QT_ESPERADO" >&2
-    exit 1
-}
+# PySide6 vem dos .deb do Ubuntu (mesmo Qt/Kirigami) — verificamos depois do extract.
 # App Lua embutido no bundle (payload/script.lua). Sem ele, o AppImage só abre `kbash app.lua`.
 PAYLOAD="${PAYLOAD-$REPO/examples/sober.lua}"
 
@@ -93,13 +86,18 @@ prune_dir() {
 prune_dir "$APP/lib/python3.11" $REMOVER_STDLIB
 
 # ---------------------------------------------------------------------------
-# 2. PySide6 (do pip) podado
+# 2. PySide6 da distro Ubuntu (mesmo Qt/Kirigami) — Opção A
 # ---------------------------------------------------------------------------
-log "PySide6 do pip + shiboken6"
+log "PySide6 da distro Ubuntu + shiboken6"
 mkdir -p "$APP/lib/python3.11/site-packages"
-cp -a "$SP/PySide6" "$SP/shiboken6" "$SP/PySide6_Essentials"*.dist-info \
-      "$APP/lib/python3.11/site-packages/" 2>/dev/null || \
-cp -a "$SP/PySide6" "$SP/shiboken6" "$APP/lib/python3.11/site-packages/"
+# PySide6 do Ubuntu está em dist-packages, extraído dos .deb
+DS_PY="$DEBS/usr/lib/python3/dist-packages"
+if [ -d "$DS_PY/PySide6" ]; then
+    cp -a "$DS_PY/PySide6" "$DS_PY/shiboken6" "$APP/lib/python3.11/site-packages/"
+else
+    echo "erro: PySide6 da distro não encontrado em $DS_PY" >&2
+    exit 1
+fi
 rm -rf "$APP/lib/python3.11/site-packages"/__pycache__
 
 # apps Lua (examples/*.lua): o lupa traz o LuaJIT embutido
