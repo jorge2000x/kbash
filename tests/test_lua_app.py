@@ -263,7 +263,8 @@ def test_bind_vazio_lanca_erro(tmp_path):
 
 def test_slider_invalido_mostra_erro_e_nao_altera_estado(tmp_path):
     """Slider com valor inválido não altera estado."""
-    app, _ = carrega(tmp_path, 'function tela() return { slider { "V", bind = "v", min = 0, max = 100, default = 50 } } end')
+    script = 'function tela() return { slider { "V", bind = "v", min = 0, max = 100, default = 50 } } end'
+    app, _ = carrega(tmp_path, script)
     widget = app.render()[0]
     assert widget.error == ""
     app.set_value(widget.key, "abc")

@@ -13,7 +13,7 @@ from ..core.errors import KbashError
 from ..core.ui import Prompt
 
 if TYPE_CHECKING:
-    from .app import LuaApp, LuaAppError
+    from .app import LuaApp
 
 _PROMPT_IDS = itertools.count(1)
 

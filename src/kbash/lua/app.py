@@ -279,7 +279,11 @@ class LuaApp:
             table, _widget = self._widgets.get(k, (None, None))
             if table is not None and table["bind"] is not None:
                 bind = str(table["bind"])
-                if state[bind] != state_before.get(bind):
+                current = state[bind]
+                # Normaliza tabela Lua para lista antes de comparar.
+                if lua_type(current) == "table":
+                    current = list(_strings(current))
+                if current != state_before.get(bind):
                     self._pending.pop(k, None)
 
     def _call(self, function: Any) -> None:

@@ -26,7 +26,8 @@ RowLayout {
         onMoved: {
             // Arredonda conforme a precisão do stepSize para evitar ruído de float.
             var step = root.fieldStep !== "" ? Number(root.fieldStep) : 1
-            var decimals = step < 1 ? Math.ceil(-Math.log(step) / Math.LN10) : 0
+            var decimals = (step > 0 && step < 1 && isFinite(step))
+                ? Math.ceil(-Math.log(step) / Math.LN10) : 0
             var factor = Math.pow(10, decimals)
             root.valueChanged(String(Math.round(value * factor) / factor))
         }

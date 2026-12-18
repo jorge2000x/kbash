@@ -41,7 +41,7 @@ FocusScope {
             selectByMouse: true
             color: theme.text
             activeFocusOnTab: true
-            Accessible.role: Accessible.MultiLine
+            Accessible.role: Accessible.EditableText
             Accessible.name: placeholderText !== "" ? placeholderText : qsTr("Texto")
         }
     }

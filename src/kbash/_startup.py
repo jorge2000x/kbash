@@ -44,7 +44,8 @@ def hide_user_site() -> bool:
     kept = []
     for entry in sys.path:
         if not entry:
-            continue  # ignora cwd ("")
+            kept.append(entry)  # mantém cwd ("") no sys.path
+            continue
         try:
             real = os.path.realpath(entry)
         except (OSError, ValueError):
