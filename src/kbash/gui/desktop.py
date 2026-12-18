@@ -71,9 +71,14 @@ class Desktop(QObject):
         self._open(token, title, {"directory": True})
 
     @Slot(str, str, bool)
-    def pickOpenFile(self, token: str, title: str, multiple: bool) -> None:
+    def pickOpenFile(self, token: str, title: str, multiple: bool, mode: str = "") -> None:
         # sem filtro: o QtDBus não expressa o ``a(sa(su))`` do portal a partir de Python
-        self._open(token, title, {"multiple": bool(multiple)})
+        options: dict[str, object] = {"multiple": bool(multiple)}
+        if mode == "save":
+            options["directory"] = False
+        elif mode == "folder":
+            options["directory"] = True
+        self._open(token, title, options)
 
     def _open(self, token: str, title: str, options: dict[str, object]) -> None:
         """Chama o portal sem bloquear a GUI e espera o sinal ``Response``.

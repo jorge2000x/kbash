@@ -29,6 +29,8 @@ ColumnLayout {
     property bool enabled: true
     property bool readonly: false
     property string placeholder: ""
+    property string style: ""
+    property string mode: ""
 
     readonly property bool isDisplay: root.type === "paragraph" || root.type === "link"
     readonly property bool hasLabel: !root.isDisplay && root.label !== ""
@@ -76,6 +78,7 @@ ColumnLayout {
                     fieldSecret: root.type === "password"
                     fieldMultiline: root.type === "text"
                     fieldReadonly: root.readonly
+                    fieldMode: root.mode
                     showBrowseButton: root.type === "path" || root.type === "file"
                     fieldMinimum: root.minimum
                     fieldMaximum: root.maximum
@@ -88,7 +91,7 @@ ColumnLayout {
                     onTextEdited: function(text) { bridge.setOption(root.optId, text) }
                     onBrowseRequested: {
                         if (root.type === "file")
-                            bridge.pickOpenFile(root.optId, qsTr("Escolher arquivo"), root.multiple)
+                            bridge.pickOpenFile(root.optId, qsTr("Escolher arquivo"), root.multiple, root.mode)
                         else
                             bridge.pickFolder(root.optId, qsTr("Escolher pasta"))
                     }
@@ -119,6 +122,7 @@ ColumnLayout {
                 FieldChoice {
                     fieldChoices: root.choices
                     fieldValue: root.value
+                    fieldStyle: root.style
                     onChoiceSelected: function(v) { bridge.setOption(root.optId, v) }
                 }
             }
@@ -128,6 +132,7 @@ ColumnLayout {
                 FieldMulti {
                     fieldChoices: root.choices
                     fieldValue: root.value
+                    fieldStyle: root.style
                     onSelectionChanged: function(v) { bridge.setOption(root.optId, v) }
                 }
             }

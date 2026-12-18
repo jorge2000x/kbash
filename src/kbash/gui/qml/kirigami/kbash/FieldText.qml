@@ -18,6 +18,7 @@ Item {
     property string fieldPlaceholder: ""
     property bool fieldMultiline: false
     property bool fieldReadonly: false
+    property string fieldMode: ""  // input_file: open|save|folder
     property bool showBrowseButton: false  // para path/file: botão inline
     property string fieldMinimum: ""
     property string fieldMaximum: ""

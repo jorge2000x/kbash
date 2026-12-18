@@ -1,41 +1,90 @@
-// Campo de escolha única (combobox).
+// Campo de escolha única — ComboBox (dropdown) ou RadioButtons.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-ComboBox {
+Item {
     id: root
 
     property var fieldChoices: []
     property string fieldValue: ""
+    property string fieldStyle: "dropdown"  // dropdown | radio | segmented
 
-    // Sinal customizado (não sombreia o `activated(int)` nativo do ComboBox).
     signal choiceSelected(string value)
 
-    model: fieldChoices
     Layout.fillWidth: true
+    implicitHeight: loader.implicitHeight
 
-    // Sync: enquanto o popup está aberto, a escolha é do usuário;
-    // fora dele, o modelo manda. Valor vazio = nada selecionado.
-    function sync() {
-        if (popup.visible)
-            return
-        if (root.fieldValue === undefined || root.fieldValue === null || root.fieldValue === "")
-            currentIndex = -1
-        else
-            currentIndex = fieldChoices ? fieldChoices.indexOf(root.fieldValue) : -1
+    Loader {
+        id: loader
+        anchors.left: parent.left
+        anchors.right: parent.right
+        sourceComponent: {
+            if (root.fieldStyle === "radio") return radioComp
+            if (root.fieldStyle === "segmented") return segmentedComp
+            return dropdownComp
+        }
     }
 
-    Component.onCompleted: sync()
-    Connections {
-        target: root
-        function onFieldValueChanged() { root.sync() }
+    Component {
+        id: dropdownComp
+        ComboBox {
+            id: combo
+            model: root.fieldChoices
+            Layout.fillWidth: true
+
+            function sync() {
+                if (popup.visible) return
+                if (root.fieldValue === undefined || root.fieldValue === null || root.fieldValue === "")
+                    currentIndex = -1
+                else
+                    currentIndex = root.fieldChoices ? root.fieldChoices.indexOf(root.fieldValue) : -1
+            }
+
+            Component.onCompleted: sync()
+            Connections {
+                target: root
+                function onFieldValueChanged() { combo.sync() }
+            }
+            onModelChanged: sync()
+            onCountChanged: sync()
+            onActivated: function(idx) {
+                if (idx >= 0 && idx < root.fieldChoices.length)
+                    root.choiceSelected(root.fieldChoices[idx])
+            }
+        }
     }
-    onModelChanged: root.sync()
-    onCountChanged: root.sync()
-    onActivated: function(idx) {
-        if (idx >= 0 && idx < fieldChoices.length)
-            root.choiceSelected(fieldChoices[idx])
+
+    Component {
+        id: radioComp
+        ColumnLayout {
+            spacing: Kirigami.Units.smallSpacing
+
+            Repeater {
+                model: root.fieldChoices
+                delegate: AppRadioButton {
+                    text: modelData
+                    checked: root.fieldValue === modelData
+                    onToggled: root.choiceSelected(modelData)
+                }
+            }
+        }
+    }
+
+    Component {
+        id: segmentedComp
+        RowLayout {
+            spacing: Kirigami.Units.smallSpacing
+
+            Repeater {
+                model: root.fieldChoices
+                delegate: AppButton {
+                    text: modelData
+                    variant: root.fieldValue === modelData ? "primary" : "flat"
+                    onClicked: root.choiceSelected(modelData)
+                }
+            }
+        }
     }
 }

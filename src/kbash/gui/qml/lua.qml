@@ -217,6 +217,8 @@ Kirigami.ApplicationWindow {
                             enabled: model.enabled
                             readonly: model.readonly
                             placeholder: model.placeholder
+                            style: model.style
+                            mode: model.mode
                         }
                     }
                 }

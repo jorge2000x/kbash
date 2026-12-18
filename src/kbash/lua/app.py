@@ -222,6 +222,8 @@ class LuaApp:
             confirm=_text(table["confirm"]),
             readonly=bool(table["readonly"]) if table["readonly"] is not None else False,
             placeholder=_text(table["placeholder"]),
+            style=_text(table["style"]),
+            mode=_text(table["mode"]),
         )
 
     # -- estado -----------------------------------------------------------

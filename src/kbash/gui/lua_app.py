@@ -42,7 +42,8 @@ OUTPUT_LINES = 500
 
 _ROLES = ("key", "type", "label", "value", "choices", "minimum", "maximum", "step",
           "help", "filters", "multiple", "url", "error", "tone", "title", "entries",
-          "variant", "icon", "tooltip", "enabled", "confirm", "readonly", "placeholder")
+          "variant", "icon", "tooltip", "enabled", "confirm", "readonly", "placeholder",
+          "style", "mode")
 
 Index = QModelIndex | QPersistentModelIndex
 
@@ -267,9 +268,9 @@ class LuaBridge(QObject):
     def pickFolder(self, token: str, title: str) -> None:
         self._desktop.pickFolder(token, title)
 
-    @Slot(str, str, bool)
-    def pickOpenFile(self, token: str, title: str, multiple: bool) -> None:
-        self._desktop.pickOpenFile(token, title, multiple)
+    @Slot(str, str, bool, str)
+    def pickOpenFile(self, token: str, title: str, multiple: bool, mode: str) -> None:
+        self._desktop.pickOpenFile(token, title, multiple, mode)
 
     @Slot(str, result=bool)
     def openLink(self, url: str) -> bool:

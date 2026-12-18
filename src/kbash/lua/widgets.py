@@ -76,6 +76,9 @@ class Widget:
     # Campos para inputs
     readonly: bool = False  # campos de input
     placeholder: str = ""  # campos de input
+    # Campos para choice/multi/input_file
+    style: str = ""  # choice: dropdown|radio|segmented; multi: checkbox|chips
+    mode: str = ""  # input_file: open|save|folder
 
 
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")
