@@ -53,6 +53,7 @@ ColumnLayout {
     }
 
     AppScrollView {
+        id: scrollView
         Layout.fillWidth: true
         Layout.preferredHeight: panel.expanded ? Math.min(output.implicitHeight + Kirigami.Units.smallSpacing * 2, panel.maxHeight) : 0
         visible: panel.expanded
@@ -72,7 +73,7 @@ ColumnLayout {
             // Auto-scroll para o fim quando novo texto chega
             onTextChanged: {
                 if (panel.visible && text !== "")
-                    flickable.contentY = flickable.contentHeight
+                    scrollView.contentItem.contentY = scrollView.contentItem.contentHeight
             }
         }
     }

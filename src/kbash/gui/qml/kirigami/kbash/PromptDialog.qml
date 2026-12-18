@@ -26,16 +26,13 @@ AppDialog {
 
     readonly property bool isConfirm: kind === "confirm"
     readonly property bool isForm: kind === "form"
+    readonly property bool isTextbox: kind === "textbox"
+    readonly property bool defaultYes: promptDefault === true
 
     // Ícone semântico baseado no tipo
     iconName: kind === "confirm" ? (promptDanger ? "dialog-warning" : "dialog-question")
               : kind === "form" ? "dialog-information"
               : ""
-
-    // Para confirm: textos customizados e modo danger
-    acceptText: isConfirm && promptAcceptText !== "" ? promptAcceptText : qsTr("OK")
-    rejectText: isConfirm && promptRejectText !== "" ? promptRejectText : qsTr("Cancelar")
-    acceptVariant: isConfirm && promptDanger ? "danger" : "primary"
 
     // Para form: renderiza os campos do formulário
     Repeater {
@@ -84,11 +81,6 @@ AppDialog {
         if (beforeAccept())
             root.accept()
     }
-    // informativo: fechar (X ou Esc) é ok, não cancel (como o kdialog --textbox, que só tem OK)
-    readonly property bool isTextbox: kind === "textbox"
-    // o Lua manda sim/não como booleano: o botão do meio vira o
-    // "padrão" (destacado), igual ao hint [S/n] do terminal.
-    readonly property bool defaultYes: promptDefault === true
 
     dialogTitle: isConfirm ? qsTr("Confirmação")
         : isTextbox ? (root.promptLabel !== "" ? root.promptLabel : qsTr("Informação"))
@@ -101,49 +93,15 @@ AppDialog {
     refuseText: qsTr("Não")
     acceptVisible: true
     rejectVisible: !isTextbox
-    acceptText: isConfirm ? qsTr("Sim") : isTextbox ? qsTr("OK") : qsTr("Confirmar")
-    rejectText: qsTr("Cancelar")
 
-    // Footer customizado: adiciona botão Copiar no textbox
-    footer: RowLayout {
-        spacing: theme.smallSpacing
-
-        Item { Layout.fillWidth: true }
-
-        AppButton {
-            visible: root.isTextbox
-            text: qsTr("Copiar")
-            iconGlyph: "edit-copy"
-            variant: "flat"
-            onClicked: bridge.copyToClipboard(textboxArea.text)
-        }
-
-        AppButton {
-            text: root.rejectText
-            variant: root.rejectVariant
-            visible: root.rejectVisible
-            onClicked: root.reject()
-        }
-
-        AppButton {
-            text: root.refuseText
-            variant: root.refuseVariant
-            visible: root.refuseVisible
-            onClicked: {
-                root.refused()
-                root.close()
-            }
-        }
-
-        AppButton {
-            text: root.acceptText
-            variant: root.acceptVariant
-            visible: root.acceptVisible
-            onClicked: root.tryAccept()
-        }
-    }
-    acceptVariant: !isConfirm || defaultYes ? "primary" : "default"
+    // Textos customizados para confirm (sobrescreve os defaults do AppDialog)
+    acceptText: isConfirm
+        ? (promptAcceptText !== "" ? promptAcceptText : (defaultYes ? qsTr("Sim") : qsTr("Não")))
+        : isTextbox ? qsTr("OK") : qsTr("Confirmar")
+    rejectText: isConfirm && promptRejectText !== "" ? promptRejectText : qsTr("Cancelar")
+    acceptVariant: isConfirm && promptDanger ? "danger" : (!isConfirm || defaultYes ? "primary" : "default")
     refuseVariant: defaultYes ? "default" : "primary"
+
     // sem fechamento por Esc/clique fora: só os botões respondem, senão o
     // script fica preso esperando. O textbox é informativo: Esc fecha.
     closePolicy: isTextbox ? Popup.CloseOnEscape : Popup.NoAutoClose
@@ -234,7 +192,7 @@ AppDialog {
             text: qsTr("Procurar…")
             variant: "flat"
             // portal XDG: preenche o campo, sem aceitar sozinho
-            onClicked: bridge.pickOpenFile("prompt:" + requestId, root.promptLabel, false)
+            onClicked: bridge.pickOpenFile("prompt:" + requestId, root.promptLabel, false, "")
         }
     }
 

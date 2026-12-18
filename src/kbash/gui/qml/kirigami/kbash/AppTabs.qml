@@ -22,7 +22,7 @@ ColumnLayout {
 
         Repeater {
             model: root.tabs
-            delegate: Kirigami.TabButton {
+            delegate: TabButton {
                 text: modelData[0]
                 width: implicitWidth
                 onClicked: stack.currentIndex = index

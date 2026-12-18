@@ -66,7 +66,7 @@ Item {
                 delegate: AppRadioButton {
                     text: modelData
                     checked: root.fieldValue === modelData
-                    onToggled: root.choiceSelected(modelData)
+                    onToggled: if (checked) root.choiceSelected(modelData)
                 }
             }
         }

@@ -128,7 +128,7 @@ Kirigami.ApplicationWindow {
                     visible: modelData.widgets.length > 0 || modelData.groupLabel !== ""
                     height: sectionContent.implicitHeight + Kirigami.Units.largeSpacing * 2
                     color: modelData.groupLabel !== "" ? Kirigami.Theme.backgroundColor : "transparent"
-                    border.color: modelData.groupLabel !== "" ? Kirigami.Theme.borderColor : "transparent"
+                    border.color: modelData.groupLabel !== "" ? Kirigami.Theme.separatorColor : "transparent"
                     border.width: modelData.groupLabel !== "" ? 1 : 0
                     radius: modelData.groupLabel !== "" ? Kirigami.Units.cornerRadius : 0
 
@@ -268,6 +268,13 @@ Kirigami.ApplicationWindow {
                                     AppImage {
                                         source: modelData.source
                                         iconName: modelData.icon
+                                    }
+                                }
+
+                                Component {
+                                    id: listComp
+                                    AppList {
+                                        items: modelData.items
                                     }
                                 }
 

@@ -36,7 +36,7 @@ RowLayout {
                     width: Kirigami.Units.largeSpacing * 2
                     height: width
                     radius: width / 2
-                    color: index <= root.currentStep ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledColor
+                    color: index <= root.currentStep ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
                     border.color: index === root.currentStep ? Kirigami.Theme.highlightColor : "transparent"
                     border.width: index === root.currentStep ? 2 : 0
 

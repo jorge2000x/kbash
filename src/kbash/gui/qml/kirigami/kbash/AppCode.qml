@@ -26,12 +26,9 @@ ColumnLayout {
 
         AppButton {
             text: qsTr("Copiar")
-            iconName: "edit-copy"
+            iconGlyph: "edit-copy"
             variant: "flat"
-            onClicked: {
-                if (typeof Clipboard !== "undefined")
-                    Clipboard.setText(root.code)
-            }
+            onClicked: bridge.copyToClipboard(root.code)
         }
     }
 
@@ -39,7 +36,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: codeLabel.implicitHeight + Kirigami.Units.largeSpacing * 2
         color: Kirigami.Theme.backgroundColor
-        border.color: Kirigami.Theme.borderColor
+        border.color: Kirigami.Theme.separatorColor
         border.width: 1
         radius: Kirigami.Units.cornerRadius
 

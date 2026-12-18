@@ -11,8 +11,8 @@ Item {
     property string source: ""
     property string iconName: ""
 
-    implicitWidth: image.implicitWidth
-    implicitHeight: image.implicitHeight
+    implicitWidth: root.source !== "" ? image.implicitWidth : Kirigami.Units.iconSizes.huge
+    implicitHeight: root.source !== "" ? image.implicitHeight : Kirigami.Units.iconSizes.huge
     Layout.fillWidth: true
 
     Image {

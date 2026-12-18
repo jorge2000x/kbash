@@ -13,7 +13,7 @@ RowLayout {
     property string tone: "neutral" // neutral | positive | warning | error
 
     readonly property color dotColor: tone === "positive" ? Kirigami.Theme.positiveTextColor
-                                     : tone === "warning" ? Kirigami.Theme.warningTextColor
+                                     : tone === "warning" ? Kirigami.Theme.neutralTextColor
                                      : tone === "error" ? Kirigami.Theme.negativeTextColor
                                      : Kirigami.Theme.disabledTextColor
 

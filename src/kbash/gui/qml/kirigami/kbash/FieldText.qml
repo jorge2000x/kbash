@@ -28,7 +28,9 @@ Item {
     signal browseRequested()
 
     Layout.fillWidth: true
-    implicitHeight: textField.visible ? textField.implicitHeight : textArea.implicitHeight
+    implicitHeight: textField.visible ? textField.implicitHeight
+                      : spinBox.visible ? spinBox.implicitHeight
+                      : textArea.implicitHeight
 
     // Validadores
     DoubleValidator {
@@ -53,7 +55,7 @@ Item {
             id: textField
             Layout.fillWidth: true
             visible: root.fieldType !== "number"
-            readonly: root.fieldReadonly
+            readOnly: root.fieldReadonly
             placeholderText: root.fieldPlaceholder
             echoMode: root.fieldSecret && !root.fieldSecretVisible ? TextInput.Password : TextInput.Normal
             maximumLength: root.fieldMaxlen !== "" ? Number(root.fieldMaxlen) : 32767
@@ -85,12 +87,12 @@ Item {
             id: spinBox
             Layout.fillWidth: true
             visible: root.fieldType === "number"
-            from: root.fieldMinimum !== "" ? Number(root.fieldMinimum) : -Infinity
-            to: root.fieldMaximum !== "" ? Number(root.fieldMaximum) : Infinity
+            from: root.fieldMinimum !== "" ? Number(root.fieldMinimum) : -2147483648
+            to: root.fieldMaximum !== "" ? Number(root.fieldMaximum) : 2147483647
             stepSize: root.fieldStep !== "" ? Number(root.fieldStep) : 1
             editable: !root.fieldReadonly
             value: root.fieldValue !== "" ? Number(root.fieldValue) : from
-            onValueChanged: root.textEdited(String(value))
+            onValueModified: root.textEdited(String(value))
 
             function sync() {
                 if (!activeFocus && root.fieldValue !== "")
@@ -126,7 +128,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         height: 120
-        readonly: root.fieldReadonly
+        readOnly: root.fieldReadonly
         placeholderText: root.fieldPlaceholder
         onTextChanged: if (activeFocus) root.textEdited(text)
 
