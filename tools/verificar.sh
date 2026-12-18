@@ -19,25 +19,32 @@ CROSSHAIR_ALVOS=(
     kbash.lua.diff.operations
 )
 
-echo "== 1/5 ruff (repositório inteiro)"
+echo "== 1/6 ruff (repositório inteiro)"
 "$PY" -m ruff check .
 
-echo "== 2/5 pyright (core)"
+echo "== 2/6 pyright (core + lua + cli + startup)"
 "$PY" -m pyright --pythonpath "$(command -v "$PY")"
 
-echo "== 3/5 pytest (a GUI exige Kirigami e display)"
+echo "== 3/6 pytest (a GUI exige Kirigami e display)"
 "$PY" -m pytest tests/ -q --ignore=tests/test_lua_gui.py
 
-echo "== 4/5 crosshair (funções puras, tempo limitado por condição)"
+echo "== 4/6 crosshair (funções puras, tempo limitado por condição)"
 (cd src && "$PY" -m crosshair check "${CROSSHAIR_ALVOS[@]}" \
     --per_condition_timeout 8 --per_path_timeout 2)
 
+echo "== 5/6 shellcheck (scripts tools/*.sh)"
+if command -v shellcheck >/dev/null 2>&1; then
+    shellcheck tools/*.sh
+else
+    echo "shellcheck não instalado; pulando (instale com: apt install shellcheck)"
+fi
+
 if [ "${PULAR_MUTMUT:-0}" = "1" ]; then
-    echo "== 5/5 mutmut: pulado (PULAR_MUTMUT=1; ver a job opcional no CI)"
+    echo "== 6/6 mutmut: pulado (PULAR_MUTMUT=1; ver a job opcional no CI)"
     echo "verificação ok (sem mutmut)"
     exit 0
 fi
-echo "== 5/5 mutmut (módulos críticos; sobrevivente é falha)"
+echo "== 6/6 mutmut (módulos críticos; sobrevivente é falha)"
 "$PY" -m mutmut run
 SOBREVIVENTES=$("$PY" -m mutmut results | grep -cE "survived|no tests" || true)
 if [ "$SOBREVIVENTES" -ne 0 ]; then

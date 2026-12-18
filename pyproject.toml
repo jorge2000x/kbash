@@ -16,6 +16,7 @@ gui = []
 # verificação do core: só ferramentas de dev, nenhuma em runtime
 dev = [
     "pytest>=7",
+    "pytest-cov>=4",
     "ruff",
     "pyright",
     "hypothesis",
@@ -33,6 +34,7 @@ packages = ["src/kbash"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 filterwarnings = ["error::DeprecationWarning:kbash.*"]
+addopts = "--cov=src/kbash --cov-branch --cov-report=term-missing"
 
 [tool.ruff]
 line-length = 110  # estilo já usado no código;
@@ -48,9 +50,9 @@ select = ["E", "F", "B", "S", "UP", "SIM", "RUF"]
 
 [tool.pyright]
 # basic agora; sobe para strict pasta por pasta.
-# Escopo: o core (Python puro). gui/ depende de PySide e fica fora do portão.
+# Escopo: core/ e lua/ são Python puro (sem Qt). gui/ depende de PySide e fica fora.
 typeCheckingMode = "basic"
-include = ["src/kbash/core"]
+include = ["src/kbash/core", "src/kbash/lua", "src/kbash/cli.py", "src/kbash/_startup.py"]
 
 # mutação só nos módulos críticos.
 [tool.mutmut]
