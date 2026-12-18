@@ -380,7 +380,11 @@ class LuaBridge(QObject):
     scriptName = Property(str, _get_title, notify=infoChanged)
     scriptDescription = Property(str, _get_description, notify=infoChanged)
     scriptIcon = Property(str, _get_app_icon, notify=infoChanged)
-    scriptIconFile = Property(str, lambda self: self._app._app_icon if self._app._app_icon and self._app._app_icon.startswith("/") else "", notify=infoChanged)
+    def _get_icon_file(self) -> str:
+        icon = self._app._app_icon
+        return icon if icon and icon.startswith("/") else ""
+
+    scriptIconFile = Property(str, _get_icon_file, notify=infoChanged)
     appWidth = Property(int, _get_app_width, notify=infoChanged)
     appHeight = Property(int, _get_app_height, notify=infoChanged)
     widgets = Property(QObject, _get_widgets, constant=True)
