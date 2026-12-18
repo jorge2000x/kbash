@@ -18,7 +18,7 @@ AppDialog {
     property bool promptSecret: false
     property string promptMin: ""
     property string promptMax: ""
-    property var selected: promptChoices.length > 0 ? promptChoices[0] : ""
+    property var selected: (promptChoices && promptChoices.length > 0) ? promptChoices[0] : ""
     property var selectedList: []
 
     readonly property bool isConfirm: kind === "confirm"
@@ -78,12 +78,21 @@ AppDialog {
     onRejected: bridge.cancelPrompt(requestId)
     // O "x" do cabeçalho do Kirigami.Dialog fecha sem passar por `rejected`.
     // Sem isto o script ficava esperando resposta até o timeout de 1 h.
+    // Flag para evitar resposta dupla quando onAccepted chama root.close().
+    property bool _answered: false
+
     // Respondendo duas vezes não faz mal: o provedor já não tem a pendência.
     // No textbox, fechar é responder vazio (nunca cancel).
-    onClosed: isTextbox ? bridge.answer(requestId, "") : bridge.cancelPrompt(requestId)
+    onClosed: {
+        if (_answered) return
+        _answered = true
+        isTextbox ? bridge.answer(requestId, "") : bridge.cancelPrompt(requestId)
+    }
     onRefused: {
+        if (_answered) return
+        _answered = true
         // Responder "não" NÃO é cancelar: o script recebe status "ok" com o
-        // valor "no" (core/ipc.py) e segue o seu caminho normal.
+        // valor "no" e segue o seu caminho normal.
         bridge.answer(requestId, false)
     }
 
@@ -159,6 +168,7 @@ AppDialog {
 
     Connections {
         target: bridge
+        enabled: root.visible && root.kind === "file"
         function onFilePicked(token, paths) {
             if (token !== "prompt:" + requestId || paths.length === 0)
                 return
@@ -188,7 +198,6 @@ AppDialog {
             font.family: "monospace"
             font.pointSize: Kirigami.Theme.defaultFont.pointSize
             color: theme.text
-            width: parent.width
             text: root.promptText
         }
     }
@@ -231,6 +240,7 @@ AppDialog {
     onOpened: {
         // Limpa erro e texto de prompts anteriores (binding não reavalia
         // quando promptDefault é o mesmo valor). Atribui só ao campo do kind atual.
+        _answered = false
         fieldError = ""
         var def = (promptDefault !== undefined && promptDefault !== null) ? String(promptDefault) : ""
         if (kind === "input") inputField.text = def
@@ -262,6 +272,7 @@ AppDialog {
     }
 
     onAccepted: {
+        _answered = true
         if (kind === "confirm")
             bridge.answer(requestId, true)
         else if (kind === "choice")

@@ -34,5 +34,8 @@ ComboBox {
     }
     onModelChanged: root.sync()
     onCountChanged: root.sync()
-    onActivated: function(idx) { root.choiceSelected(fieldChoices[idx]) }
+    onActivated: function(idx) {
+        if (idx >= 0 && idx < fieldChoices.length)
+            root.choiceSelected(fieldChoices[idx])
+    }
 }
