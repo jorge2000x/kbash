@@ -23,7 +23,7 @@ class Prompt:
     """Uma pergunta para o usuário (espelha ``PromptRequest``)."""
 
     id: str
-    kind: Literal["confirm", "input", "choice", "number", "date", "time", "file", "text", "textbox"]
+    kind: Literal["confirm", "input", "choice", "number", "date", "time", "file", "text", "textbox", "form"]
     text: str = ""
     label: str = ""
     secret: bool = False

@@ -25,11 +25,31 @@ AppDialog {
     property var selectedList: []
 
     readonly property bool isConfirm: kind === "confirm"
+    readonly property bool isForm: kind === "form"
 
     // Para confirm: textos customizados e modo danger
     acceptText: isConfirm && promptAcceptText !== "" ? promptAcceptText : qsTr("OK")
     rejectText: isConfirm && promptRejectText !== "" ? promptRejectText : qsTr("Cancelar")
     acceptVariant: isConfirm && promptDanger ? "danger" : "primary"
+
+    // Para form: renderiza os campos do formulário
+    Repeater {
+        model: root.isForm ? root.promptChoices : []
+        visible: root.isForm
+
+        delegate: OptionField {
+            required property var modelData
+            optId: modelData.bind
+            type: modelData.kind === "input" ? "string" : modelData.kind
+            label: modelData.label
+            value: root.formValues[modelData.bind] || modelData.default || ""
+            Layout.fillWidth: true
+            onValueChanged: root.formValues[modelData.bind] = value
+        }
+    }
+
+    property var formValues: ({})
+    property var result: []
 
     // erro da resposta number/date/time, na mesma regra do terminal (bridge.validateAnswer)
     property string fieldError: ""
@@ -283,6 +303,14 @@ AppDialog {
         _answered = true
         if (kind === "confirm")
             bridge.answer(requestId, true)
+        else if (kind === "form") {
+            var values = []
+            for (var i = 0; i < root.promptChoices.length; i++) {
+                var bind = root.promptChoices[i].bind
+                values.push(root.formValues[bind] || "")
+            }
+            bridge.answer(requestId, values)
+        }
         else if (kind === "choice")
             bridge.answer(requestId, promptMulti ? selectedList : selected)
         else if (kind === "number")

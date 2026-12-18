@@ -39,6 +39,7 @@ class Dialogs:
             pick=self._pick,
             pick_many=self._pick_many,
             show_text=self._show_text,
+            ask_form=self._ask_form,
             notify=self._notify,
             log=self._logger("info"),
             warn=self._logger("warn"),
@@ -94,6 +95,51 @@ class Dialogs:
         self.app.check_can_ask()
         self.app.ui.ask(Prompt(id=f"lua-{next(_PROMPT_IDS)}", kind="textbox",
                                label=str(title), text=str(text), default=str(text)))
+
+    def _ask_form(self, title: Any, fields: Any) -> Any:
+        """Diálogo com múltiplos campos. Retorna tabela com os valores ou None se cancelar.
+
+        Usage: ask_form("Título", { input { "Nome", bind = "nome" }, ... })
+        """
+        self.app.check_can_ask()
+        if lua_type(fields) != "table":
+            return None
+        # Constrói a lista de campos para o QML
+        form_fields = []
+        for i in sorted(k for k in fields if isinstance(k, int) and not isinstance(k, bool)):
+            field = fields[i]
+            if lua_type(field) != "table":
+                continue
+            kind = str(field.get("__widget", "input"))
+            label = _text(field[1]) if field[1] is not None else ""
+            bind = str(field.get("bind", f"field_{i}"))
+            default = field.get("default")
+            form_fields.append({
+                "kind": kind,
+                "label": label,
+                "bind": bind,
+                "default": str(default) if default is not None else "",
+            })
+        if not form_fields:
+            return None
+        prompt = Prompt(
+            id=f"lua-{next(_PROMPT_IDS)}",
+            kind="form",
+            label=str(title),
+            text=str(title),
+        )
+        # Armazena os campos no prompt via choices (usado como payload)
+        object.__setattr__(prompt, "choices", tuple(form_fields))
+        answer = self.app.ui.ask(prompt)
+        if not answer.accepted:
+            return None
+        # Converte a resposta de volta para tabela Lua
+        result = self.app._runtime.table()
+        values = answer.value if isinstance(answer.value, (list, tuple)) else []
+        for i, field in enumerate(form_fields):
+            value = values[i] if i < len(values) else ""
+            result[field["bind"]] = value
+        return result
 
     def _notify(self, text: Any, level: Any = None) -> None:
         self.app.emit("notify", {"text": str(text), "level": str(level or "info")})
