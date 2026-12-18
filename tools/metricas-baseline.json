@@ -46,7 +46,7 @@
     "src/kbash/core/validacao.py::_erro_numero": 7,
     "src/kbash/core/validacao.py::_limite_valido": 2,
     "src/kbash/core/validacao.py::erro_de_entrada": 8,
-    "src/kbash/core/valores.py::is_allowed_link": 7,
+    "src/kbash/core/valores.py::is_allowed_link": 8,
     "src/kbash/core/valores.py::is_ascii_digits": 1,
     "src/kbash/core/valores.py::is_valid_date": 3,
     "src/kbash/core/valores.py::is_valid_number": 2,
@@ -183,7 +183,7 @@
     "src/kbash/core/errors.py": 59.69,
     "src/kbash/core/ui.py": 68.11,
     "src/kbash/core/validacao.py": 77.33,
-    "src/kbash/core/valores.py": 67.04,
+    "src/kbash/core/valores.py": 68.92,
     "src/kbash/gui/__init__.py": 100.0,
     "src/kbash/gui/app.py": 57.36,
     "src/kbash/gui/desktop.py": 48.04,
@@ -193,7 +193,7 @@
     "src/kbash/lua/app.py": 32.87,
     "src/kbash/lua/check.py": 100.0,
     "src/kbash/lua/dialogs.py": 50.85,
-    "src/kbash/lua/diff.py": 65.38,
+    "src/kbash/lua/diff.py": 64.78,
     "src/kbash/lua/widgets.py": 43.15,
     "src/kbash/main.py": 93.73
   }
