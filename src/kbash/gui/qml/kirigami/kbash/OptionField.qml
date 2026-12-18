@@ -60,6 +60,9 @@ ColumnLayout {
         fieldSecret: root.type === "password"
         fieldMultiline: root.type === "text"
         showBrowseButton: root.type === "path" || root.type === "file"
+        fieldMinimum: root.minimum
+        fieldMaximum: root.maximum
+        fieldStep: root.step
         fieldPlaceholder: root.type === "date" ? qsTr("AAAA-MM-DD")
                         : root.type === "time" ? qsTr("HH:MM")
                         : root.type === "file" ? qsTr("Caminho do arquivo")

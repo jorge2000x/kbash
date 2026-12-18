@@ -14,9 +14,13 @@ Item {
     property string fieldMinlen: ""
     property string fieldMaxlen: ""
     property bool fieldSecret: false
+    property bool fieldSecretVisible: false  // toggle do botão de olho
     property string fieldPlaceholder: ""
     property bool fieldMultiline: false
     property bool showBrowseButton: false  // para path/file: botão inline
+    property string fieldMinimum: ""
+    property string fieldMaximum: ""
+    property string fieldStep: ""
 
     signal textEdited(string text)
     signal browseRequested()
@@ -46,8 +50,9 @@ Item {
         AppTextField {
             id: textField
             Layout.fillWidth: true
+            visible: root.fieldType !== "number"
             placeholderText: root.fieldPlaceholder
-            echoMode: root.fieldSecret ? TextInput.Password : TextInput.Normal
+            echoMode: root.fieldSecret && !root.fieldSecretVisible ? TextInput.Password : TextInput.Normal
             maximumLength: root.fieldMaxlen !== "" ? Number(root.fieldMaxlen) : 32767
             // Máscaras de entrada para date/time
             inputMask: root.fieldType === "date" ? "0000-00-00"
@@ -73,11 +78,41 @@ Item {
             }
         }
 
+        SpinBox {
+            id: spinBox
+            Layout.fillWidth: true
+            visible: root.fieldType === "number"
+            from: root.fieldMinimum !== "" ? Number(root.fieldMinimum) : -Infinity
+            to: root.fieldMaximum !== "" ? Number(root.fieldMaximum) : Infinity
+            stepSize: root.fieldStep !== "" ? Number(root.fieldStep) : 1
+            editable: true
+            value: root.fieldValue !== "" ? Number(root.fieldValue) : from
+            onValueChanged: root.textEdited(String(value))
+
+            function sync() {
+                if (!activeFocus && root.fieldValue !== "")
+                    value = Number(root.fieldValue)
+            }
+            Component.onCompleted: sync()
+            Connections {
+                target: root
+                function onFieldValueChanged() { spinBox.sync() }
+            }
+        }
+
         AppButton {
             visible: root.showBrowseButton
             text: qsTr("Procurar…")
             variant: "default"
             onClicked: root.browseRequested()
+        }
+
+        AppButton {
+            visible: root.fieldSecret
+            text: root.fieldSecretVisible ? qsTr("Ocultar") : qsTr("Mostrar")
+            variant: "flat"
+            iconGlyph: root.fieldSecretVisible ? "view-restore" : "view-reveal"
+            onClicked: root.fieldSecretVisible = !root.fieldSecretVisible
         }
     }
 
