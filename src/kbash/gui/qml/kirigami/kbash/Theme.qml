@@ -67,6 +67,10 @@ QtObject {
     function hairline(base) {
         return Qt.rgba(base.r, base.g, base.b, 0.45)
     }
+    // Mistura linear entre duas cores (t = 0 → a, t = 1 → b).
+    function mix(a, b, t) {
+        return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1)
+    }
 
     // superfícies e linhas por nível, prontas (evitam repetir
     // faint()/hairline() espalhados; casos dinâmicos por nível

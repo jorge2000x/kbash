@@ -1,34 +1,38 @@
-// Fachada de interruptor — Kirigami.
-// Sem Kirigami.Switch (não existe): QtQuick.Controls com estilo Breeze.
-//
-// Indicador do Breeze (`Impl.SwitchIndicator`) com cores ajustadas para
-// contraste no escuro: trilho desligado com borda a 60% do texto, trilho ligado
-// em azul cheio (destaque do Kirigami). Só usa Kirigami.Theme.
+// Fachada de interruptor — desenha o indicator com Rectangle básico.
+// Não depende de org.kde.breeze.impl (que quebra quando o Breeze não está
+// instalado e o estilo cai para Basic). Cores via Kirigami.Theme.
 import QtQuick
 import QtQuick.Controls
 import org.kde.kirigami as Kirigami
-import org.kde.breeze.impl as Impl
 
 Switch {
     id: control
 
-    // rótulo padrão só enquanto o chamador não definir `text`
-    // próprio: depois o dele manda.
     property bool _defaultLabel: text === ""
 
     Component.onCompleted: if (_defaultLabel) text = checked ? qsTr("Sim") : qsTr("Não")
-    onToggled: if (_defaultLabel) text = checked ? qsTr("Sim") : qsTr("Não")
+    onCheckedChanged: if (_defaultLabel) text = checked ? qsTr("Sim") : qsTr("Não")
 
-    function _mistura(a, b, t) {
-        return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1)
-    }
+    indicator: Rectangle {
+        implicitWidth: 36
+        implicitHeight: 20
+        radius: height / 2
+        color: control.checked ? Kirigami.Theme.highlightColor
+                               : theme.mix(Kirigami.Theme.backgroundColor,
+                                           Kirigami.Theme.textColor, 0.18)
+        border.width: 1
+        border.color: control.checked ? Kirigami.Theme.highlightColor
+                                      : Kirigami.Theme.textColor
 
-    indicator: Impl.SwitchIndicator {
-        control: control
-
-        Kirigami.Theme.backgroundColor: control._mistura(
-            control.Kirigami.Theme.backgroundColor, control.Kirigami.Theme.textColor, 0.18)
-        Kirigami.Theme.alternateBackgroundColor: control.Kirigami.Theme.highlightColor
-        Kirigami.Theme.focusColor: control.Kirigami.Theme.highlightColor
+        Rectangle {
+            x: control.checked ? parent.width - width - 2 : 2
+            y: 2
+            width: parent.height - 4
+            height: parent.height - 4
+            radius: width / 2
+            color: control.checked ? Kirigami.Theme.backgroundColor
+                                   : Kirigami.Theme.textColor
+            Behavior on x { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+        }
     }
 }

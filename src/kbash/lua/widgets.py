@@ -73,6 +73,13 @@ def initial_value(kind: str, default: Any, minimum: Any) -> Any:
     return [] if kind == "multi" else ""
 
 
+def _float_to_str(value: Any) -> str:
+    """Converte float inteiro para string sem parte decimal (ex.: 5.0 → "5")."""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")
 def to_field(kind: str, value: Any) -> str:
     """Valor de ``estado`` → texto do campo (bool vira ``1``/``0``, lista usa vírgulas)."""
@@ -82,9 +89,7 @@ def to_field(kind: str, value: Any) -> str:
         return ""
     if kind == "multi":
         return ",".join(str(item) for item in value) if isinstance(value, list) else str(value)
-    if isinstance(value, float) and value.is_integer():
-        return str(int(value))
-    return str(value)
+    return _float_to_str(value)
 
 
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")

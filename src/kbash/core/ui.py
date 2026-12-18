@@ -10,11 +10,10 @@ import sys
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
-__all__ = ["CANCEL_SENTINEL", "OK_SENTINEL", "Answer", "NoneUi", "Prompt", "Ui"]
+__all__ = ["CANCEL_SENTINEL", "Answer", "NoneUi", "Prompt", "Ui"]
 
-#: Sentinelas para o QML responder "cancelado" sem ambiguidade com texto.
+#: Sentinela para o QML responder "cancelado" sem ambiguidade com texto.
 CANCEL_SENTINEL = object()
-OK_SENTINEL = object()
 
 Status = Literal["ok", "cancel"]
 

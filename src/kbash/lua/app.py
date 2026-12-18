@@ -17,7 +17,7 @@ from ..core.contratos import ensure, require
 from ..core.errors import KbashError
 from ..core.ui import Ui
 from .dialogs import Dialogs
-from .widgets import FIELD_TYPES, KINDS, Widget, field_error, from_field, initial_value, to_field
+from .widgets import FIELD_TYPES, KINDS, Widget, _float_to_str, field_error, from_field, initial_value, to_field
 
 Emit = Callable[[str, dict[str, Any]], None]
 
@@ -300,9 +300,7 @@ def _items(tree: Any) -> list[Any]:
 def _text(value: Any) -> str:
     if value is None:
         return ""
-    if isinstance(value, float) and value.is_integer():
-        return str(int(value))
-    return str(value)
+    return _float_to_str(value)
 
 
 def _strings(value: Any) -> tuple[str, ...]:

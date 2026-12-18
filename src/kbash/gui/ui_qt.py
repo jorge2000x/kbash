@@ -12,7 +12,7 @@ from typing import Any
 
 from PySide6.QtCore import QObject, Signal, Slot
 
-from ..core.ui import CANCEL_SENTINEL, OK_SENTINEL, Answer, Prompt
+from ..core.ui import CANCEL_SENTINEL, Answer, Prompt
 
 __all__ = ["QtUi"]
 
@@ -100,10 +100,8 @@ def _from_qml(value: Any) -> Any:
 
 def _to_answer(value: Any) -> Answer:
     value = _from_qml(value)
-    if value is CANCEL_SENTINEL or value == CANCEL_SENTINEL:
+    if value is CANCEL_SENTINEL:
         return Answer.cancel()
-    if value is OK_SENTINEL or value == OK_SENTINEL:
-        return Answer.ok(True)
     if isinstance(value, bool):
         return Answer.ok(value)
     if isinstance(value, (list, tuple)):
