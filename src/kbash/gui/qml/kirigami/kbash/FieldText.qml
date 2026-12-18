@@ -17,6 +17,7 @@ Item {
     property bool fieldSecretVisible: false  // toggle do botão de olho
     property string fieldPlaceholder: ""
     property bool fieldMultiline: false
+    property bool fieldReadonly: false
     property bool showBrowseButton: false  // para path/file: botão inline
     property string fieldMinimum: ""
     property string fieldMaximum: ""
@@ -51,6 +52,7 @@ Item {
             id: textField
             Layout.fillWidth: true
             visible: root.fieldType !== "number"
+            readonly: root.fieldReadonly
             placeholderText: root.fieldPlaceholder
             echoMode: root.fieldSecret && !root.fieldSecretVisible ? TextInput.Password : TextInput.Normal
             maximumLength: root.fieldMaxlen !== "" ? Number(root.fieldMaxlen) : 32767
@@ -85,7 +87,7 @@ Item {
             from: root.fieldMinimum !== "" ? Number(root.fieldMinimum) : -Infinity
             to: root.fieldMaximum !== "" ? Number(root.fieldMaximum) : Infinity
             stepSize: root.fieldStep !== "" ? Number(root.fieldStep) : 1
-            editable: true
+            editable: !root.fieldReadonly
             value: root.fieldValue !== "" ? Number(root.fieldValue) : from
             onValueChanged: root.textEdited(String(value))
 
@@ -123,6 +125,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         height: 120
+        readonly: root.fieldReadonly
         placeholderText: root.fieldPlaceholder
         onTextChanged: if (activeFocus) root.textEdited(text)
 

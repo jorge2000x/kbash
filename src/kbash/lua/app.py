@@ -220,6 +220,8 @@ class LuaApp:
             tooltip=_text(table["tooltip"]),
             enabled=bool(table["enabled"]) if table["enabled"] is not None else True,
             confirm=_text(table["confirm"]),
+            readonly=bool(table["readonly"]) if table["readonly"] is not None else False,
+            placeholder=_text(table["placeholder"]),
         )
 
     # -- estado -----------------------------------------------------------

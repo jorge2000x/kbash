@@ -214,6 +214,9 @@ Kirigami.ApplicationWindow {
                             filters: model.filters
                             multiple: model.multiple
                             url: model.url
+                            enabled: model.enabled
+                            readonly: model.readonly
+                            placeholder: model.placeholder
                         }
                     }
                 }

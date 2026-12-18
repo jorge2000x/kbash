@@ -73,6 +73,9 @@ class Widget:
     tooltip: str = ""  # button: tooltip
     enabled: bool = True  # button e campos
     confirm: str = ""  # button: mensagem de confirmação
+    # Campos para inputs
+    readonly: bool = False  # campos de input
+    placeholder: str = ""  # campos de input
 
 
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")

@@ -26,6 +26,9 @@ ColumnLayout {
     property string maxlen: ""
     property bool multiple: false
     property string url: ""
+    property bool enabled: true
+    property bool readonly: false
+    property string placeholder: ""
 
     readonly property bool isDisplay: root.type === "paragraph" || root.type === "link"
     readonly property bool hasLabel: !root.isDisplay && root.label !== ""
@@ -51,6 +54,7 @@ ColumnLayout {
         Loader {
             id: fieldLoader
             Layout.fillWidth: true
+            enabled: root.enabled
             sourceComponent: {
                 if (root.type === "slider") return sliderComp
                 if (root.type === "bool") return boolComp
@@ -71,11 +75,13 @@ ColumnLayout {
                     fieldMaxlen: root.maxlen
                     fieldSecret: root.type === "password"
                     fieldMultiline: root.type === "text"
+                    fieldReadonly: root.readonly
                     showBrowseButton: root.type === "path" || root.type === "file"
                     fieldMinimum: root.minimum
                     fieldMaximum: root.maximum
                     fieldStep: root.step
-                    fieldPlaceholder: root.type === "date" ? qsTr("AAAA-MM-DD")
+                    fieldPlaceholder: root.placeholder !== "" ? root.placeholder
+                                    : root.type === "date" ? qsTr("AAAA-MM-DD")
                                     : root.type === "time" ? qsTr("HH:MM")
                                     : root.type === "file" ? qsTr("Caminho do arquivo")
                                     : ""
