@@ -59,57 +59,67 @@ Kirigami.ApplicationWindow {
             Repeater {
                 model: bridge.widgets
 
-                delegate: ColumnLayout {
-                    id: row
+                delegate: Loader {
+                    id: rowLoader
                     required property var model
 
                     Layout.fillWidth: true
+                    sourceComponent: {
+                        if (model.type === "group") return groupDelegate
+                        if (model.type === "button") return buttonDelegate
+                        return fieldDelegate
+                    }
 
-                    // Grupo: heading com separador Kirigami
-                    ColumnLayout {
-                        visible: row.model.type === "group"
-                        Layout.fillWidth: true
-                        Layout.topMargin: Kirigami.Units.largeSpacing
-                        spacing: Kirigami.Units.smallSpacing
-
-                        Kirigami.Heading {
-                            objectName: "group:" + row.model.label
-                            level: 3
-                            text: row.model.label
-                            wrapMode: Text.WordWrap
+                    Component {
+                        id: groupDelegate
+                        ColumnLayout {
                             Layout.fillWidth: true
-                        }
+                            Layout.topMargin: Kirigami.Units.largeSpacing
+                            spacing: Kirigami.Units.smallSpacing
 
-                        Kirigami.Separator {
-                            Layout.fillWidth: true
+                            Kirigami.Heading {
+                                objectName: "group:" + model.label
+                                level: 3
+                                text: model.label
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+
+                            Kirigami.Separator {
+                                Layout.fillWidth: true
+                            }
                         }
                     }
 
-                    AppButton {
-                        objectName: row.model.key
-                        visible: row.model.type === "button"
-                        text: row.model.label
-                        variant: "primary"
-                        onClicked: bridge.click(row.model.key)
+                    Component {
+                        id: buttonDelegate
+                        AppButton {
+                            objectName: model.key
+                            text: model.label
+                            variant: "primary"
+                            onClicked: bridge.click(model.key)
+                        }
                     }
 
-                    OptionField {
-                        objectName: "field:" + row.model.key
-                        visible: row.model.type !== "button" && row.model.type !== "group"
-                        optId: row.model.key
-                        type: row.model.type
-                        label: row.model.label
-                        value: row.model.value
-                        choices: row.model.choices
-                        required: false
-                        error: row.model.error
-                        help: row.model.help
-                        minimum: row.model.minimum
-                        maximum: row.model.maximum
-                        step: row.model.step
-                        filters: row.model.filters
-                        multiple: row.model.multiple
-                        url: row.model.url
+                    Component {
+                        id: fieldDelegate
+                        OptionField {
+                            objectName: "field:" + model.key
+                            optId: model.key
+                            type: model.type
+                            label: model.label
+                            value: model.value
+                            choices: model.choices
+                            required: false
+                            error: model.error
+                            help: model.help
+                            minimum: model.minimum
+                            maximum: model.maximum
+                            step: model.step
+                            filters: model.filters
+                            multiple: model.multiple
+                            url: model.url
+                        }
                     }
                 }
             }
