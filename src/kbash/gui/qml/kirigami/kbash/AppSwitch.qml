@@ -8,6 +8,8 @@ import org.kde.kirigami as Kirigami
 Switch {
     id: control
 
+    focusPolicy: Qt.StrongFocus
+
     property bool _defaultLabel: text === ""
 
     Component.onCompleted: if (_defaultLabel) text = checked ? qsTr("Sim") : qsTr("Não")

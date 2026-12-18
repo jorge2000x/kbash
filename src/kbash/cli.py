@@ -34,12 +34,18 @@ def _check(script: Path) -> int:
     if not script.is_file():
         print(f"{script}: arquivo não encontrado", file=sys.stderr)
         return EXIT_INVALID
+    if script.suffix.lower() != ".lua":
+        print(f"{script}: esperado arquivo .lua", file=sys.stderr)
+        return EXIT_INVALID
     return check_lua(script, sys.stdout)
 
 
 def _open(script: Path) -> int:
     if not script.is_file():
         print(f"{script}: arquivo não encontrado", file=sys.stderr)
+        return EXIT_INVALID
+    if script.suffix.lower() != ".lua":
+        print(f"{script}: esperado arquivo .lua", file=sys.stderr)
         return EXIT_INVALID
     try:
         from .gui.lua_app import launch_lua

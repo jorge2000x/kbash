@@ -143,9 +143,12 @@ ColumnLayout {
         font.underline: true
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
+        focusPolicy: Qt.StrongFocus
         Accessible.role: Accessible.Link
         Accessible.name: root.label
         Accessible.onPressAction: bridge.openLink(root.url)
+        Keys.onReturnPressed: bridge.openLink(root.url)
+        Keys.onSpacePressed: bridge.openLink(root.url)
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
