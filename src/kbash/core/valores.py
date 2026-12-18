@@ -86,7 +86,7 @@ def is_allowed_link(url: str) -> bool:
     try:
         parts = urlsplit(text)
         # Acessar .port valida faixa e formato (levanta ValueError se inválida).
-        _ = parts.port
+        port = parts.port
     except ValueError:
         return False
     return (
@@ -95,6 +95,8 @@ def is_allowed_link(url: str) -> bool:
         and parts.username is None
         and parts.password is None
         and "@" not in parts.netloc
+        and "\\" not in text
+        and port != 0
     )
 
 
@@ -109,7 +111,7 @@ def erro_de_entrada(kind: str, value: str, minimum: str = "", maximum: str = "")
     Usado pelo terminal (``core/ui.py``) e pelo QML (via ``bridge.validateAnswer``).
     """
     texto = value.strip()
-    if kind == "number":
+    if kind in ("number", "slider"):
         return _erro_numero(texto, minimum, maximum)
     if kind == "date":
         return "" if texto == "" or is_valid_date(texto) else "formato inválido (use AAAA-MM-DD)"

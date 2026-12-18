@@ -126,31 +126,38 @@ class LuaApp:
 
     def _build(self) -> dict[str, tuple[Any, Widget]]:
         found: dict[str, tuple[Any, Widget]] = {}
-        self._walk(self._runtime.globals()["tela"](), found)
+        self._walk(self._runtime.globals()["tela"](), found, set())
         return found
 
-    def _walk(self, tree: Any, found: dict[str, tuple[Any, Widget]]) -> None:
+    def _walk(self, tree: Any, found: dict[str, tuple[Any, Widget]], seen: set[int]) -> None:
         for item in _items(tree):
             if lua_type(item) != "table":
                 raise LuaAppError(f"tela(): item inesperado ({item!r})")
+            item_id = id(item)
+            if item_id in seen:
+                raise LuaAppError("ciclo detectado em tela() (tabela autorreferente)")
             if item["__widget"] is None:  # lista dentro de lista (ex.: montada num laço)
-                self._walk(item, found)
+                seen.add(item_id)
+                self._walk(item, found, seen)
+                seen.discard(item_id)
                 continue
             widget = self._widget(item, found)
             if widget.type != "paragraph" or widget.label:
                 found[widget.key] = (item, widget)
             if widget.type == "group":
-                self._walk_children(item, found)
+                seen.add(item_id)
+                self._walk_children(item, found, seen)
+                seen.discard(item_id)
 
-    def _walk_children(self, group: Any, found: dict[str, tuple[Any, Widget]]) -> None:
+    def _walk_children(self, group: Any, found: dict[str, tuple[Any, Widget]], seen: set[int]) -> None:
         for index in _indexes(group):
             child = group[index]
             if index > 1 and child is not False:
-                self._walk(child, found)
+                self._walk(child, found, seen)
 
     def _widget(self, table: Any, found: dict[str, tuple[Any, Widget]]) -> Widget:
         kind = str(table["__widget"])
-        label = "" if table[1] is None else str(table[1])
+        label = "" if table[1] is None else _text(table[1])
         bind = table["bind"]
         key = _unique(f"{kind}:{bind if bind is not None else label}", found)
         choices = _strings(table["options"] if table["options"] is not None else table[2])
@@ -158,8 +165,8 @@ class LuaApp:
         value = ""
         pending: str | None = None
         if kind in FIELD_TYPES:
-            if bind is None:
-                raise LuaAppError(f'o campo "{label}" precisa de bind = "nome"')
+            if bind is None or not str(bind).strip():
+                raise LuaAppError(f'o campo "{label}" precisa de bind = "nome" (não vazio)')
             if any("," in choice for choice in choices) and kind == "multi":
                 raise LuaAppError(f'"{label}": opção de multi não pode ter vírgula')
             pending = self._pending.get(key)

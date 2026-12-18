@@ -9,10 +9,11 @@ from typing import TYPE_CHECKING, Any
 from lupa.luajit21 import lua_type
 
 from ..core.contratos import require
+from ..core.errors import KbashError
 from ..core.ui import Prompt
 
 if TYPE_CHECKING:
-    from .app import LuaApp
+    from .app import LuaApp, LuaAppError
 
 _PROMPT_IDS = itertools.count(1)
 
@@ -91,7 +92,7 @@ class Dialogs:
         return logger
 
     def _fail(self, text: Any) -> None:
-        raise RuntimeError(str(text))
+        raise KbashError(str(text))
 
     def _progress(self, op: str, value: float, text: Any) -> None:
         self.app.check_running()

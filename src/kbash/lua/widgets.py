@@ -35,7 +35,7 @@ FIELD_TYPES = frozenset(
      "bool", "choice", "multi", "slider")
 )
 
-_VALIDATED = frozenset(("number", "date", "time"))
+_VALIDATED = frozenset(("number", "slider", "date", "time"))
 
 
 @dataclass(frozen=True)
