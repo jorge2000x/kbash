@@ -19,6 +19,10 @@ AppTextArea 1.0 AppTextArea.qml
 OutputPanel 1.0 OutputPanel.qml
 AppScrollView 1.0 AppScrollView.qml
 ProgressWinDialog 1.0 ProgressWinDialog.qml
+AppAlert 1.0 AppAlert.qml
+AppStatus 1.0 AppStatus.qml
+AppSummary 1.0 AppSummary.qml
+AppCode 1.0 AppCode.qml
 
 # Componentes de campo (internos, usados pelo OptionField)
 FieldText 1.0 FieldText.qml

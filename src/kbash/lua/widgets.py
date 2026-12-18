@@ -28,12 +28,19 @@ KINDS = {
     "link_button": "link",
     "button": "button",
     "group": "group",
+    "alert": "alert",
+    "status": "status",
+    "summary": "summary",
+    "code": "code",
 }
 
 FIELD_TYPES = frozenset(
     ("string", "password", "text", "number", "path", "file", "date", "time",
      "bool", "choice", "multi", "slider")
 )
+
+#: Tipos visuais (não são campos editáveis, não têm valor)
+VISUAL_TYPES = frozenset(("alert", "status", "summary", "code"))
 
 _VALIDATED = frozenset(("number", "slider", "date", "time"))
 
@@ -55,6 +62,10 @@ class Widget:
     multiple: bool = False
     url: str = ""
     error: str = ""
+    # Campos para widgets visuais
+    tone: str = ""  # alert, status
+    title: str = ""  # alert, code
+    entries: tuple[tuple[str, str], ...] = ()  # summary
 
 
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")

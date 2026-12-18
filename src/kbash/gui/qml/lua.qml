@@ -67,6 +67,10 @@ Kirigami.ApplicationWindow {
                     sourceComponent: {
                         if (model.type === "group") return groupDelegate
                         if (model.type === "button") return buttonDelegate
+                        if (model.type === "alert") return alertDelegate
+                        if (model.type === "status") return statusDelegate
+                        if (model.type === "summary") return summaryDelegate
+                        if (model.type === "code") return codeDelegate
                         return fieldDelegate
                     }
 
@@ -98,6 +102,39 @@ Kirigami.ApplicationWindow {
                             text: model.label
                             variant: "primary"
                             onClicked: bridge.click(model.key)
+                        }
+                    }
+
+                    Component {
+                        id: alertDelegate
+                        AppAlert {
+                            text: model.label
+                            tone: model.tone !== "" ? model.tone : "info"
+                            title: model.title
+                        }
+                    }
+
+                    Component {
+                        id: statusDelegate
+                        AppStatus {
+                            label: model.label
+                            value: model.value
+                            tone: model.tone !== "" ? model.tone : "neutral"
+                        }
+                    }
+
+                    Component {
+                        id: summaryDelegate
+                        AppSummary {
+                            entries: model.entries
+                        }
+                    }
+
+                    Component {
+                        id: codeDelegate
+                        AppCode {
+                            code: model.value
+                            title: model.title
                         }
                     }
 

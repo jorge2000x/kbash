@@ -172,6 +172,21 @@ class LuaApp:
             else:
                 value = to_field(kind, self._read_state(kind, str(bind), table),
                                  multiple=bool(table["multiple"]))
+        # Widgets visuais (alert, status, summary, code) — sem bind, sem value
+        tone = _text(table["tone"])
+        title = _text(table["title"])
+        entries = ()
+        if kind == "summary":
+            raw_entries = table["entries"] if table["entries"] is not None else table[2]
+            if lua_type(raw_entries) == "table":
+                parsed = []
+                for i in _indexes(raw_entries):
+                    entry = raw_entries[i]
+                    if lua_type(entry) == "table":
+                        k = _text(entry[1])
+                        v = _text(entry[2])
+                        parsed.append((k, v))
+                entries = tuple(parsed)
         return Widget(
             key=key,
             type=kind,
@@ -186,6 +201,9 @@ class LuaApp:
             multiple=bool(table["multiple"]),
             url=_text(table["url"]),
             error=field_error(kind, value, minimum, maximum),
+            tone=tone,
+            title=title,
+            entries=entries,
         )
 
     # -- estado -----------------------------------------------------------
