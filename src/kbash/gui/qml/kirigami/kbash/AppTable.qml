@@ -1,4 +1,4 @@
-// Tabela de dados — lista estruturada.
+// Tabela de dados — lista estruturada com seleção.
 // Uso: table { columns = { "Nome", "Status" }, rows = { { "app1", "ativo" }, ... } }
 import QtQuick
 import QtQuick.Controls
@@ -10,6 +10,9 @@ ColumnLayout {
 
     property var columns: []
     property var rows: []
+    property int selectedIndex: -1
+
+    signal rowSelected(int index)
 
     spacing: Kirigami.Units.smallSpacing
     Layout.fillWidth: true
@@ -39,18 +42,27 @@ ColumnLayout {
     Repeater {
         model: root.rows
 
-        delegate: RowLayout {
+        delegate: ItemDelegate {
             required property var modelData
+            required property int index
 
             Layout.fillWidth: true
+            highlighted: root.selectedIndex === index
 
-            Repeater {
-                model: modelData
-                delegate: Label {
-                    required property var modelData
-                    text: modelData
-                    Layout.fillWidth: true
+            contentItem: RowLayout {
+                Repeater {
+                    model: modelData
+                    delegate: Label {
+                        required property var modelData
+                        text: modelData
+                        Layout.fillWidth: true
+                    }
                 }
+            }
+
+            onClicked: {
+                root.selectedIndex = index
+                root.rowSelected(index)
             }
         }
     }
