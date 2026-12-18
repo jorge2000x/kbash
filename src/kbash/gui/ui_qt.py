@@ -12,12 +12,12 @@ from typing import Any
 
 from PySide6.QtCore import QObject, Signal, Slot
 
-from ..core.ui import Answer, Prompt
+from ..core.ui import CANCEL_SENTINEL, OK_SENTINEL, Answer, Prompt
 
 __all__ = ["QtUi"]
 
 #: Tempo máximo que um prompt espera resposta antes de virar ``cancel``.
-DEFAULT_TIMEOUT = 3600.0
+TIMEOUT = 3600.0
 
 
 class QtUi(QObject):
@@ -26,10 +26,8 @@ class QtUi(QObject):
     promptRequested = Signal(str, str, str, str, "QVariant", "QStringList", bool, bool, str, str)
     notifyRaised = Signal(str, str)
 
-    def __init__(self, parent: QObject | None = None, timeout: float = DEFAULT_TIMEOUT) -> None:
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
-        self.name = "qt"
-        self._timeout = timeout
         self._pending: dict[str, tuple[threading.Event, list[Answer]]] = {}
         self._lock = threading.RLock()
 
@@ -55,11 +53,10 @@ class QtUi(QObject):
         except RuntimeError:  # objeto já destruído
             self._forget(prompt.id)
             return Answer.cancel()
-        if not done.wait(self._timeout):
+        if not done.wait(TIMEOUT):
             self._forget(prompt.id)
             return Answer.cancel()
-        with self._lock:
-            self._pending.pop(prompt.id, None)
+        self._forget(prompt.id)
         return slot[0] if slot else Answer.cancel()
 
     def notify(self, text: str, level: str = "info") -> None:
@@ -85,10 +82,6 @@ class QtUi(QObject):
         slot.append(_to_answer(value))
         done.set()
 
-    def pending_count(self) -> int:
-        with self._lock:
-            return len(self._pending)
-
     def _forget(self, request_id: str) -> None:
         with self._lock:
             self._pending.pop(request_id, None)
@@ -106,8 +99,6 @@ def _from_qml(value: Any) -> Any:
 
 
 def _to_answer(value: Any) -> Answer:
-    from ..core.ui import CANCEL_SENTINEL, OK_SENTINEL
-
     value = _from_qml(value)
     if value is CANCEL_SENTINEL or value == CANCEL_SENTINEL:
         return Answer.cancel()
