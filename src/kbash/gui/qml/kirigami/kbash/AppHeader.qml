@@ -34,12 +34,25 @@ ToolBar {
             Layout.alignment: Qt.AlignVCenter
         }
 
-        // Só o nome: a descrição aparece na tela; repeti-la aqui espremia a barra.
-        Kirigami.Heading {
-            level: 2
-            text: root.title
-            elide: Text.ElideRight
+        ColumnLayout {
             Layout.fillWidth: true
+            spacing: 0
+
+            Kirigami.Heading {
+                level: 2
+                text: root.title
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+
+            Label {
+                visible: root.subtitle !== ""
+                text: root.subtitle
+                elide: Text.ElideRight
+                opacity: 0.7
+                font.pixelSize: theme.smallFont
+                Layout.fillWidth: true
+            }
         }
     }
 }

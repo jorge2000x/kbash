@@ -3,7 +3,6 @@
 #
 #   tools/verificar.sh                 # portão completo, mutmut incluso
 #   PULAR_MUTMUT=1 tools/verificar.sh  # sem o passo 5 (mutmut é opcional no CI)
-#   BASE=HEAD~3 tools/verificar.sh     # base usada só no cálculo de mutmut incremental
 #
 # Requer: pip install -e ".[dev]" (ruff, pyright, pytest, hypothesis, icontract,
 # crosshair-tool, mutmut). PYTHON aponta o interpretador (padrão: python3).
@@ -11,7 +10,6 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-python3}"
-BASE="${BASE:-origin/main}"
 export PYTHONNOUSERSITE=1 QT_QPA_PLATFORM=offscreen
 
 # funções puras que o crosshair analisa

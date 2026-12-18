@@ -23,9 +23,11 @@ from pathlib import Path
 
 
 def needed(elf: Path):
-    out = subprocess.run(["readelf", "-d", str(elf)],  # noqa: S603, S607 — ferramenta de desenvolvimento, argv fixo
-                         capture_output=True, text=True).stdout
-    return re.findall(r"Shared library: \[(.*?)\]", out)
+    result = subprocess.run(["readelf", "-d", str(elf)],  # noqa: S603, S607 — ferramenta de desenvolvimento, argv fixo
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        return []
+    return re.findall(r"Shared library: \[(.*?)\]", result.stdout)
 
 
 def main() -> int:
@@ -34,7 +36,13 @@ def main() -> int:
         return 2
     app = Path(sys.argv[1]).resolve()
     dry = "--dry-run" in sys.argv
-    site = app / "usr/lib/python3.11/site-packages"
+    # Detecta a versão do Python no AppDir
+    lib_dir = app / "usr/lib"
+    py_dirs = [d for d in lib_dir.iterdir() if d.is_dir() and d.name.startswith("python3.")]
+    if not py_dirs:
+        print(f"erro: não encontrado diretório python3.* em {lib_dir}", file=sys.stderr)
+        return 2
+    site = py_dirs[0] / "site-packages"
     ps = site / "PySide6"
     triplet = os.environ.get("ARCH_TRIPLE", "x86_64-linux-gnu")
     lib_dirs = [app / "usr/lib" / triplet, ps / "Qt/lib"]
@@ -67,13 +75,22 @@ def main() -> int:
 
     removidas, bytes_livres = [], 0
     for d in lib_dirs:
+        # Pré-computa symlinks: mapa target_resolved -> [symlink_paths]
+        symlink_map: dict[Path, list[Path]] = {}
+        for ln in d.glob("*.so*"):
+            if ln.is_symlink():
+                try:
+                    target = ln.resolve()
+                    symlink_map.setdefault(target, []).append(ln)
+                except OSError:
+                    pass
         for f in sorted(d.glob("*.so*")):
             if f.is_symlink():
                 continue
             if f.resolve() in alcancadas:
                 continue
             tam = f.stat().st_size
-            links = [ln for ln in d.glob("*.so*") if ln.is_symlink() and ln.resolve() == f.resolve()]
+            links = symlink_map.get(f.resolve(), [])
             removidas.append(f.name)
             bytes_livres += tam
             if not dry:

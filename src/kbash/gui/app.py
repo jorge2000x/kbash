@@ -34,18 +34,33 @@ KIT = "kirigami"
 def _breeze_disponivel() -> bool:
     """O módulo QML org.kde.breeze está num caminho de import? (não carrega nada)."""
     caminhos = [c for c in os.environ.get("QML2_IMPORT_PATH", "").split(os.pathsep) if c]
-    caminhos += ["/usr/lib/x86_64-linux-gnu/qt6/qml", "/usr/lib64/qt6/qml", "/usr/lib/qt6/qml"]
+    # Adiciona caminhos padrão para diferentes arquiteturas
+    caminhos += [
+        "/usr/lib/x86_64-linux-gnu/qt6/qml",
+        "/usr/lib/aarch64-linux-gnu/qt6/qml",
+        "/usr/lib64/qt6/qml",
+        "/usr/lib/qt6/qml",
+    ]
+    # Tenta obter o caminho via QLibraryInfo se PySide6 estiver disponível
+    try:
+        from PySide6.QtCore import QLibraryInfo
+        qml_path = QLibraryInfo.path(QLibraryInfo.LibraryPath.QmlImportsPath)
+        if qml_path:
+            caminhos.append(qml_path)
+    except ImportError:
+        pass
     return any((Path(c) / "org" / "kde" / "breeze" / "qmldir").is_file() for c in caminhos)
 
 
 def _style() -> str:
     """Breeze (org.kde.breeze, o estilo QQC2) para parecer KDE nativo.
 
-    Respeita QT_QUICK_CONTROLS_STYLE se já estiver definido. Sem o módulo
-    Breeze, cai para Basic em vez de deixar o QML quebrar.
+    Respeita QT_QUICK_CONTROLS_STYLE se já estiver definido e não vazio.
+    Sem o módulo Breeze, cai para Basic em vez de deixar o QML quebrar.
     """
-    if "QT_QUICK_CONTROLS_STYLE" in os.environ:
-        return os.environ["QT_QUICK_CONTROLS_STYLE"]
+    style = os.environ.get("QT_QUICK_CONTROLS_STYLE", "")
+    if style:
+        return style
     return "org.kde.breeze" if _breeze_disponivel() else "Basic"
 
 #: Piso da fonte base, em pt. Sem o tema de plataforma do KDE, o Qt cai em
