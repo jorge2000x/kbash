@@ -80,9 +80,28 @@ jobs:
           if [ "${{ matrix.arch }}" = x86_64 ]; then
               cp "$GITHUB_WORKSPACE/tools/breeze-debs.txt" "$RUNNER_TEMP/breeze-debs.txt"
           fi
-          grep "^https" "$RUNNER_TEMP/breeze-debs.txt" | xargs -n1 -P8 curl -sSfO
+          grep "^https" "$RUNNER_TEMP/breeze-debs.txt" | xargs -n1 -P4 curl -sSfLO --retry 3
+          # Verifica que todos os debs foram baixados
+          total=$(grep -c "^https" "$RUNNER_TEMP/breeze-debs.txt")
+          downloaded=$(ls *.deb 2>/dev/null | wc -l)
+          if [ "$downloaded" -ne "$total" ]; then
+            echo "erro: baixados $downloaded de $total debs" >&2
+            ls -la *.deb >&2 || true
+            exit 1
+          fi
           mkdir -p "$RUNNER_TEMP/debsx"
           for f in *.deb; do dpkg-deb -x "$f" "$RUNNER_TEMP/debsx"; done
+          # Verifica que libKirigami foi extraído
+          if [ "${{ matrix.arch }}" = x86_64 ]; then
+            TRIPLE=x86_64-linux-gnu
+          else
+            TRIPLE=aarch64-linux-gnu
+          fi
+          if [ ! -f "$RUNNER_TEMP/debsx/usr/lib/$TRIPLE/libKirigami.so.6" ] && [ ! -f "$RUNNER_TEMP/debsx/usr/lib/$TRIPLE/libKirigami.so.6.24.0" ]; then
+            echo "erro: libKirigami.so.6 não encontrado após extract" >&2
+            ls -la "$RUNNER_TEMP/debsx/usr/lib/$TRIPLE/" >&2 || true
+            exit 1
+          fi
 
       - name: appimagetool (extraído, sem FUSE)
         run: |
