@@ -103,6 +103,45 @@ AppDialog {
     rejectVisible: !isTextbox
     acceptText: isConfirm ? qsTr("Sim") : isTextbox ? qsTr("OK") : qsTr("Confirmar")
     rejectText: qsTr("Cancelar")
+
+    // Footer customizado: adiciona botão Copiar no textbox
+    footer: RowLayout {
+        spacing: theme.smallSpacing
+
+        Item { Layout.fillWidth: true }
+
+        AppButton {
+            visible: root.isTextbox
+            text: qsTr("Copiar")
+            iconGlyph: "edit-copy"
+            variant: "flat"
+            onClicked: bridge.copyToClipboard(textboxArea.text)
+        }
+
+        AppButton {
+            text: root.rejectText
+            variant: root.rejectVariant
+            visible: root.rejectVisible
+            onClicked: root.reject()
+        }
+
+        AppButton {
+            text: root.refuseText
+            variant: root.refuseVariant
+            visible: root.refuseVisible
+            onClicked: {
+                root.refused()
+                root.close()
+            }
+        }
+
+        AppButton {
+            text: root.acceptText
+            variant: root.acceptVariant
+            visible: root.acceptVisible
+            onClicked: root.tryAccept()
+        }
+    }
     acceptVariant: !isConfirm || defaultYes ? "primary" : "default"
     refuseVariant: defaultYes ? "default" : "primary"
     // sem fechamento por Esc/clique fora: só os botões respondem, senão o

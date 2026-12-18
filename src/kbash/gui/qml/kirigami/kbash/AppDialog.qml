@@ -35,6 +35,16 @@ Kirigami.Dialog {
     // O QML não distingue "recusar" de "rejeitar": quem responde é o Signal.
     signal refused()
 
+    // Enter confirma, Esc cancela (exceto quando explicitamente bloqueado)
+    Keys.onReturnPressed: {
+        if (root.acceptVisible && root.defaultButton)
+            root.defaultButton.clicked()
+    }
+    Keys.onEscapePressed: {
+        if (root.rejectVisible)
+            root.reject()
+    }
+
     title: root.dialogTitle
     modal: true
     // o padding padrão do Kirigami.Dialog é 0: sem isto o
