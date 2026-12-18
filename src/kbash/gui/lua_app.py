@@ -43,7 +43,8 @@ OUTPUT_LINES = 500
 _ROLES = ("key", "type", "label", "value", "choices", "minimum", "maximum", "step",
           "help", "filters", "multiple", "url", "error", "tone", "title", "entries",
           "variant", "icon", "tooltip", "enabled", "confirm", "readonly", "placeholder",
-          "style", "mode", "tabs", "columns", "rows", "steps_list", "source", "indeterminate")
+          "style", "mode", "tabs", "columns", "rows", "steps_list", "source", "indeterminate",
+          "items")
 
 Index = QModelIndex | QPersistentModelIndex
 
@@ -197,7 +198,9 @@ class LuaBridge(QObject):
         if kind == "done":
             self._on_done(data)
         elif kind == "log":
-            self._output = [*self._output, data["text"]][-OUTPUT_LINES:]
+            from datetime import datetime
+            timestamp = datetime.now().strftime("%H:%M:%S")
+            self._output = [*self._output, f"[{timestamp}] {data['text']}"][-OUTPUT_LINES:]
             self.outputChanged.emit()
         elif kind == "notify":
             self.notifyRaised.emit(data["text"], data["level"])
@@ -358,6 +361,7 @@ class LuaBridge(QObject):
                         "steps_list": list(w.steps_list),
                         "source": w.source,
                         "indeterminate": w.indeterminate,
+                        "items": [[i[0], i[1]] for i in w.items],
                     }
                     for w in widgets
                 ],
@@ -376,7 +380,7 @@ class LuaBridge(QObject):
     scriptName = Property(str, _get_title, notify=infoChanged)
     scriptDescription = Property(str, _get_description, notify=infoChanged)
     scriptIcon = Property(str, _get_app_icon, notify=infoChanged)
-    scriptIconFile = Property(str, lambda self: "", constant=True)
+    scriptIconFile = Property(str, lambda self: self._app._app_icon if self._app._app_icon and self._app._app_icon.startswith("/") else "", notify=infoChanged)
     appWidth = Property(int, _get_app_width, notify=infoChanged)
     appHeight = Property(int, _get_app_height, notify=infoChanged)
     widgets = Property(QObject, _get_widgets, constant=True)

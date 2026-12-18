@@ -254,6 +254,7 @@ class LuaApp:
             steps_list=_strings(table["steps"]),
             source=_text(table["source"]),
             indeterminate=bool(table["indeterminate"]) if table["indeterminate"] is not None else False,
+            items=_parse_list_items(table["items"] if table["items"] is not None else table[2]),
         )
 
     # -- estado -----------------------------------------------------------
@@ -446,6 +447,24 @@ def _parse_tabs(value: Any) -> tuple[tuple[str, tuple[dict[str, Any], ...]], ...
                         "mode": _text(w["mode"]),
                     })
         result.append((title, tuple(widget_dicts)))
+    return tuple(result)
+
+
+def _parse_list_items(value: Any) -> tuple[tuple[str, str], ...]:
+    """Parse list items: [{label = "Item", data = "..."}, ...] ou [["Item", "..."], ...]"""
+    if lua_type(value) != "table":
+        return ()
+    result = []
+    for i in _indexes(value):
+        item = value[i]
+        if lua_type(item) == "table":
+            if item[1] is not None:
+                label = _text(item[1])
+                data = _text(item[2]) if item[2] is not None else ""
+            else:
+                label = _text(item["label"])
+                data = _text(item["data"])
+            result.append((label, data))
     return tuple(result)
 
 

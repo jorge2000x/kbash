@@ -39,6 +39,7 @@ KINDS = {
     "divider": "divider",
     "image": "image",
     "progress": "progress",
+    "list": "list",
 }
 
 FIELD_TYPES = frozenset(
@@ -93,6 +94,8 @@ class Widget:
     # Campos para image, progress
     source: str = ""  # image: caminho da imagem
     indeterminate: bool = False  # progress: modo indeterminado
+    # Campos para list
+    items: tuple[tuple[str, str], ...] = ()  # list: [(label, data), ...]
 
 
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")

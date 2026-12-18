@@ -149,6 +149,7 @@ Kirigami.ApplicationWindow {
                                     if (modelData.type === "divider") return dividerComp
                                     if (modelData.type === "image") return imageComp
                                     if (modelData.type === "progress") return progressComp
+                                    if (modelData.type === "list") return listComp
                                     return fieldComp
                                 }
 
@@ -249,6 +250,13 @@ Kirigami.ApplicationWindow {
                                         value: parseFloat(modelData.value) || 0
                                         text: modelData.text
                                         indeterminate: modelData.indeterminate
+                                    }
+                                }
+
+                                Component {
+                                    id: listComp
+                                    AppList {
+                                        items: modelData.items
                                     }
                                 }
 
