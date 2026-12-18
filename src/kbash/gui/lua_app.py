@@ -41,7 +41,7 @@ __all__ = ["LuaBridge", "WidgetModel", "create_lua_engine", "launch_lua"]
 OUTPUT_LINES = 500
 
 _ROLES = ("key", "type", "label", "value", "choices", "minimum", "maximum", "step",
-          "help", "filters", "multiple", "url", "error")
+          "help", "filters", "multiple", "url", "error", "card_position")
 
 Index = QModelIndex | QPersistentModelIndex
 

@@ -49,59 +49,93 @@ Kirigami.ApplicationWindow {
             Repeater {
                 model: bridge.widgets
 
-                delegate: ColumnLayout {
+                delegate: Item {
                     id: row
                     required property var model
 
                     Layout.fillWidth: true
+                    implicitHeight: content.implicitHeight
 
-                    // Grupo: heading com linha decorativa (visual de seção)
+                    readonly property bool inCard: row.model.card_position !== "none"
+                    readonly property bool isFirst: row.model.card_position === "first"
+                    readonly property bool isLast: row.model.card_position === "last"
+                    readonly property bool isMiddle: row.model.card_position === "middle"
+
+                    // Fundo do card: aparece quando o widget está dentro de um grupo.
+                    // Cantos arredondados apenas no primeiro (topo) e último (base).
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: row.inCard
+                        radius: theme.cornerRadius
+                        color: theme.faint(theme.text)
+                        border.width: 1
+                        border.color: theme.hairline(theme.text)
+                        // Cantos quadrados onde o card continua:
+                        // no first, a base é quadrada; no last, o topo é quadrado.
+                        Rectangle {
+                            visible: row.isFirst || row.isMiddle
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            height: row.isFirst ? theme.cornerRadius : 0
+                            color: row.inCard ? theme.faint(theme.text) : "transparent"
+                        }
+                        Rectangle {
+                            visible: row.isLast || row.isMiddle
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            height: row.isLast ? theme.cornerRadius : 0
+                            color: row.inCard ? theme.faint(theme.text) : "transparent"
+                        }
+                    }
+
+                    // Conteúdo da linha
                     ColumnLayout {
-                        visible: row.model.type === "group"
-                        Layout.fillWidth: true
-                        Layout.topMargin: Kirigami.Units.largeSpacing
+                        id: content
+                        anchors.fill: parent
+                        anchors.leftMargin: row.inCard ? Kirigami.Units.largeSpacing : 0
+                        anchors.rightMargin: row.inCard ? Kirigami.Units.largeSpacing : 0
+                        anchors.topMargin: row.inCard ? Kirigami.Units.smallSpacing : 0
+                        anchors.bottomMargin: row.inCard ? Kirigami.Units.smallSpacing : 0
                         spacing: Kirigami.Units.smallSpacing
 
+                        // Grupo: heading do card
                         Kirigami.Heading {
                             objectName: "group:" + row.model.label
                             level: 3
+                            visible: row.model.type === "group"
                             text: row.model.label
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                         }
 
-                        Rectangle {
-                            Layout.fillWidth: true
-                            height: 1
-                            color: theme.hairline(theme.text)
+                        AppButton {
+                            objectName: row.model.key
+                            visible: row.model.type === "button"
+                            text: row.model.label
+                            variant: "primary"
+                            onClicked: bridge.click(row.model.key)
                         }
-                    }
 
-                    AppButton {
-                        objectName: row.model.key
-                        visible: row.model.type === "button"
-                        text: row.model.label
-                        variant: "primary"
-                        onClicked: bridge.click(row.model.key)
-                    }
-
-                    OptionField {
-                        objectName: "field:" + row.model.key
-                        visible: row.model.type !== "button" && row.model.type !== "group"
-                        optId: row.model.key
-                        type: row.model.type
-                        label: row.model.label
-                        value: row.model.value
-                        choices: row.model.choices
-                        required: false
-                        error: row.model.error
-                        help: row.model.help
-                        minimum: row.model.minimum
-                        maximum: row.model.maximum
-                        step: row.model.step
-                        filters: row.model.filters
-                        multiple: row.model.multiple
-                        url: row.model.url
+                        OptionField {
+                            objectName: "field:" + row.model.key
+                            visible: row.model.type !== "button" && row.model.type !== "group"
+                            optId: row.model.key
+                            type: row.model.type
+                            label: row.model.label
+                            value: row.model.value
+                            choices: row.model.choices
+                            required: false
+                            error: row.model.error
+                            help: row.model.help
+                            minimum: row.model.minimum
+                            maximum: row.model.maximum
+                            step: row.model.step
+                            filters: row.model.filters
+                            multiple: row.model.multiple
+                            url: row.model.url
+                        }
                     }
                 }
             }

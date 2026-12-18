@@ -214,6 +214,61 @@ def test_exemplos_carregam_e_desenham(nome):
     assert app.render()
 
 
+def test_card_position_marca_posicao_dentro_do_grupo(tmp_path):
+    """Widgets dentro de um group recebem card_position first/middle/last."""
+    app, _ = carrega(tmp_path, """
+        function tela()
+          return {
+            text { "fora" },
+            group { "Grupo",
+              input { "A", bind = "a" },
+              input { "B", bind = "b" },
+              input { "C", bind = "c" },
+            },
+            text { "depois" },
+          }
+        end
+    """)
+    widgets = app.render()
+    positions = {w.label: w.card_position for w in widgets}
+    assert positions["fora"] == "none"
+    assert positions["Grupo"] == "first"
+    assert positions["A"] == "middle"
+    assert positions["B"] == "middle"
+    assert positions["C"] == "last"
+    assert positions["depois"] == "none"
+
+
+def test_card_position_grupo_sem_filhos(tmp_path):
+    """Group sem filhos é apenas first (o QML desenha card só com header)."""
+    app, _ = carrega(tmp_path, """
+        function tela()
+          return { group { "Vazio" } }
+        end
+    """)
+    widgets = app.render()
+    assert len(widgets) == 1
+    assert widgets[0].card_position == "first"
+
+
+def test_card_position_grupo_no_meio_da_lista(tmp_path):
+    """Dois groups consecutivos: o primeiro fecha com last no último filho."""
+    app, _ = carrega(tmp_path, """
+        function tela()
+          return {
+            group { "G1", input { "A", bind = "a" } },
+            group { "G2", input { "B", bind = "b" } },
+          }
+        end
+    """)
+    widgets = app.render()
+    positions = {w.label: w.card_position for w in widgets}
+    assert positions["G1"] == "first"
+    assert positions["A"] == "last"
+    assert positions["G2"] == "first"
+    assert positions["B"] == "last"
+
+
 chaves = st.lists(st.text(alphabet="abcdef", min_size=1, max_size=2), unique=True, max_size=12)
 
 

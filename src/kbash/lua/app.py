@@ -137,10 +137,34 @@ class LuaApp:
                 self._walk_children(item, found)
 
     def _walk_children(self, group: Any, found: dict[str, tuple[Any, Widget]]) -> None:
+        # Marca o group como "first" (abre o card)
+        group_key = None
+        for key, (table, widget) in found.items():
+            if table is group:
+                group_key = key
+                break
+        if group_key is not None:
+            from dataclasses import replace
+            table, widget = found[group_key]
+            found[group_key] = (table, replace(widget, card_position="first"))
+
+        # Coleta as keys dos filhos antes de processá-los
+        child_keys: list[str] = []
         for index in _indexes(group):
             child = group[index]
             if index > 1 and child is not False:
+                before = set(found.keys())
                 self._walk(child, found)
+                after = set(found.keys())
+                child_keys.extend(after - before)
+
+        # Marca as posições dos filhos: último é "last", demais "middle"
+        from dataclasses import replace
+        for i, key in enumerate(child_keys):
+            is_last = i == len(child_keys) - 1
+            table, widget = found[key]
+            pos = "last" if is_last else "middle"
+            found[key] = (table, replace(widget, card_position=pos))
 
     def _widget(self, table: Any, found: dict[str, tuple[Any, Widget]]) -> Widget:
         kind = str(table["__widget"])
