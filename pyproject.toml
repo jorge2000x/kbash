@@ -53,6 +53,11 @@ select = ["E", "F", "B", "S", "UP", "SIM", "RUF"]
 # Escopo: core/ e lua/ são Python puro (sem Qt). gui/ depende de PySide e fica fora.
 typeCheckingMode = "basic"
 include = ["src/kbash/core", "src/kbash/lua", "src/kbash/cli.py", "src/kbash/_startup.py"]
+# lupa não tem stubs completos; trata como Any.
+reportMissingTypeStubs = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+reportUnknownMemberType = false
 
 # mutação só nos módulos críticos.
 [tool.mutmut]
