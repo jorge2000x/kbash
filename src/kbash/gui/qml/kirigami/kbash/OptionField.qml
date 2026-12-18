@@ -1,5 +1,5 @@
-// Campo de opção por tipo — orquestra os componentes Field* via Loader.
-// Cada tipo de campo é instanciado só quando necessário.
+// Campo de opção por tipo — estilo FormLayout (rótulo à esquerda, campo à direita).
+// Cada tipo de campo é instanciado só quando necessário via Loader.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -28,130 +28,132 @@ ColumnLayout {
     property string url: ""
 
     readonly property bool isDisplay: root.type === "paragraph" || root.type === "link"
+    readonly property bool hasLabel: !root.isDisplay && root.label !== ""
 
     spacing: Kirigami.Units.smallSpacing
     Layout.fillWidth: true
 
-    // Rótulo do campo
+    // Linha principal: rótulo à esquerda + campo à direita (estilo FormLayout KDE)
     RowLayout {
         Layout.fillWidth: true
-        spacing: Kirigami.Units.smallSpacing
-        visible: !root.isDisplay
+        spacing: Kirigami.Units.largeSpacing
 
         Label {
             text: root.label + (root.required ? " *" : "")
+            visible: root.hasLabel
             elide: Text.ElideRight
-            Layout.fillWidth: true
+            Layout.preferredWidth: Math.max(140, implicitWidth)
+            Layout.alignment: Qt.AlignTop
+            Layout.topMargin: Kirigami.Units.smallSpacing
             Accessible.name: root.label
         }
-    }
 
-    // Campo principal — Carrega só o componente correto para o tipo
-    Loader {
-        id: fieldLoader
-        Layout.fillWidth: true
-        sourceComponent: {
-            if (root.type === "slider") return sliderComp
-            if (root.type === "bool") return boolComp
-            if (root.type === "choice") return choiceComp
-            if (root.type === "multi") return multiComp
-            if (root.type === "paragraph") return paragraphComp
-            if (root.type === "link") return linkComp
-            return textComp
-        }
+        Loader {
+            id: fieldLoader
+            Layout.fillWidth: true
+            sourceComponent: {
+                if (root.type === "slider") return sliderComp
+                if (root.type === "bool") return boolComp
+                if (root.type === "choice") return choiceComp
+                if (root.type === "multi") return multiComp
+                if (root.type === "paragraph") return paragraphComp
+                if (root.type === "link") return linkComp
+                return textComp
+            }
 
-        Component {
-            id: textComp
-            FieldText {
-                fieldType: root.type
-                fieldValue: root.value
-                fieldPattern: root.pattern
-                fieldMinlen: root.minlen
-                fieldMaxlen: root.maxlen
-                fieldSecret: root.type === "password"
-                fieldMultiline: root.type === "text"
-                showBrowseButton: root.type === "path" || root.type === "file"
-                fieldMinimum: root.minimum
-                fieldMaximum: root.maximum
-                fieldStep: root.step
-                fieldPlaceholder: root.type === "date" ? qsTr("AAAA-MM-DD")
-                                : root.type === "time" ? qsTr("HH:MM")
-                                : root.type === "file" ? qsTr("Caminho do arquivo")
-                                : ""
-                onTextEdited: function(text) { bridge.setOption(root.optId, text) }
-                onBrowseRequested: {
-                    if (root.type === "file")
-                        bridge.pickOpenFile(root.optId, qsTr("Escolher arquivo"), root.multiple)
-                    else
-                        bridge.pickFolder(root.optId, qsTr("Escolher pasta"))
+            Component {
+                id: textComp
+                FieldText {
+                    fieldType: root.type
+                    fieldValue: root.value
+                    fieldPattern: root.pattern
+                    fieldMinlen: root.minlen
+                    fieldMaxlen: root.maxlen
+                    fieldSecret: root.type === "password"
+                    fieldMultiline: root.type === "text"
+                    showBrowseButton: root.type === "path" || root.type === "file"
+                    fieldMinimum: root.minimum
+                    fieldMaximum: root.maximum
+                    fieldStep: root.step
+                    fieldPlaceholder: root.type === "date" ? qsTr("AAAA-MM-DD")
+                                    : root.type === "time" ? qsTr("HH:MM")
+                                    : root.type === "file" ? qsTr("Caminho do arquivo")
+                                    : ""
+                    onTextEdited: function(text) { bridge.setOption(root.optId, text) }
+                    onBrowseRequested: {
+                        if (root.type === "file")
+                            bridge.pickOpenFile(root.optId, qsTr("Escolher arquivo"), root.multiple)
+                        else
+                            bridge.pickFolder(root.optId, qsTr("Escolher pasta"))
+                    }
                 }
             }
-        }
 
-        Component {
-            id: sliderComp
-            FieldSlider {
-                fieldValue: root.value
-                fieldMinimum: root.minimum
-                fieldMaximum: root.maximum
-                fieldStep: root.step
-                onValueChanged: function(v) { bridge.setOption(root.optId, v) }
+            Component {
+                id: sliderComp
+                FieldSlider {
+                    fieldValue: root.value
+                    fieldMinimum: root.minimum
+                    fieldMaximum: root.maximum
+                    fieldStep: root.step
+                    onValueChanged: function(v) { bridge.setOption(root.optId, v) }
+                }
             }
-        }
 
-        Component {
-            id: boolComp
-            FieldBool {
-                fieldValue: root.value
-                onToggledValue: function(v) { bridge.setOption(root.optId, v ? "1" : "0") }
+            Component {
+                id: boolComp
+                FieldBool {
+                    fieldValue: root.value
+                    onToggledValue: function(v) { bridge.setOption(root.optId, v ? "1" : "0") }
+                }
             }
-        }
 
-        Component {
-            id: choiceComp
-            FieldChoice {
-                fieldChoices: root.choices
-                fieldValue: root.value
-                onChoiceSelected: function(v) { bridge.setOption(root.optId, v) }
+            Component {
+                id: choiceComp
+                FieldChoice {
+                    fieldChoices: root.choices
+                    fieldValue: root.value
+                    onChoiceSelected: function(v) { bridge.setOption(root.optId, v) }
+                }
             }
-        }
 
-        Component {
-            id: multiComp
-            FieldMulti {
-                fieldChoices: root.choices
-                fieldValue: root.value
-                onSelectionChanged: function(v) { bridge.setOption(root.optId, v) }
+            Component {
+                id: multiComp
+                FieldMulti {
+                    fieldChoices: root.choices
+                    fieldValue: root.value
+                    onSelectionChanged: function(v) { bridge.setOption(root.optId, v) }
+                }
             }
-        }
 
-        Component {
-            id: paragraphComp
-            Label {
-                text: root.label
-                wrapMode: Text.WordWrap
-                Layout.fillWidth: true
+            Component {
+                id: paragraphComp
+                Label {
+                    text: root.label
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
             }
-        }
 
-        Component {
-            id: linkComp
-            Label {
-                text: root.label
-                color: Kirigami.Theme.linkColor
-                font.underline: true
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                focusPolicy: Qt.StrongFocus
-                Accessible.role: Accessible.Link
-                Accessible.name: root.label
-                Accessible.onPressAction: bridge.openLink(root.url)
-                Keys.onReturnPressed: bridge.openLink(root.url)
-                Keys.onSpacePressed: bridge.openLink(root.url)
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: bridge.openLink(root.url)
+            Component {
+                id: linkComp
+                Label {
+                    text: root.label
+                    color: Kirigami.Theme.linkColor
+                    font.underline: true
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    focusPolicy: Qt.StrongFocus
+                    Accessible.role: Accessible.Link
+                    Accessible.name: root.label
+                    Accessible.onPressAction: bridge.openLink(root.url)
+                    Keys.onReturnPressed: bridge.openLink(root.url)
+                    Keys.onSpacePressed: bridge.openLink(root.url)
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bridge.openLink(root.url)
+                    }
                 }
             }
         }
@@ -179,6 +181,7 @@ ColumnLayout {
         font.pixelSize: theme.smallFont
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
+        Layout.leftMargin: root.hasLabel ? Math.max(140, implicitWidth) + Kirigami.Units.largeSpacing : 0
     }
 
     // --- Erro ---
@@ -189,5 +192,6 @@ ColumnLayout {
         color: theme.error
         font.pixelSize: theme.smallFont
         wrapMode: Text.WordWrap
+        Layout.leftMargin: root.hasLabel ? Math.max(140, implicitWidth) + Kirigami.Units.largeSpacing : 0
     }
 }

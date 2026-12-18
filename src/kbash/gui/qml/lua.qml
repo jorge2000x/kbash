@@ -76,21 +76,33 @@ Kirigami.ApplicationWindow {
 
                     Component {
                         id: groupDelegate
-                        ColumnLayout {
+                        Rectangle {
                             Layout.fillWidth: true
                             Layout.topMargin: Kirigami.Units.largeSpacing
-                            spacing: Kirigami.Units.smallSpacing
+                            Layout.bottomMargin: Kirigami.Units.smallSpacing
+                            height: groupContent.implicitHeight + Kirigami.Units.largeSpacing * 2
+                            color: Kirigami.Theme.backgroundColor
+                            border.color: Kirigami.Theme.borderColor
+                            border.width: 1
+                            radius: Kirigami.Units.cornerRadius
 
-                            Kirigami.Heading {
-                                objectName: "group:" + model.label
-                                level: 3
-                                text: model.label
-                                wrapMode: Text.WordWrap
-                                Layout.fillWidth: true
-                            }
+                            ColumnLayout {
+                                id: groupContent
+                                anchors.fill: parent
+                                anchors.margins: Kirigami.Units.largeSpacing
+                                spacing: Kirigami.Units.smallSpacing
 
-                            Kirigami.Separator {
-                                Layout.fillWidth: true
+                                Kirigami.Heading {
+                                    objectName: "group:" + model.label
+                                    level: 3
+                                    text: model.label
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+
+                                Kirigami.Separator {
+                                    Layout.fillWidth: true
+                                }
                             }
                         }
                     }
