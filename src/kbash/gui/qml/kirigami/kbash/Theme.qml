@@ -55,9 +55,13 @@ QtObject {
     readonly property int smallSpacing: Math.round(Kirigami.Units.smallSpacing)
     readonly property int largeSpacing: Math.round(Kirigami.Units.largeSpacing)
     readonly property int cornerRadius: Math.round(Kirigami.Units.largeSpacing)
-    // segue a fonte do sistema (o defaultFont do Kirigami já vem
-    // com o pixel size dele); 12 fixo ignorava escala e fonte.
-    readonly property int smallFont: Math.max(10, Math.round(Kirigami.Theme.defaultFont.pixelSize * 0.9))
+    // segue a fonte do sistema. pixelSize pode ser -1 se a fonte foi definida
+    // em pontos; neste caso, converte pointSize → pixelSize (DPI 96).
+    readonly property int smallFont: {
+        var f = Kirigami.Theme.defaultFont
+        var px = f.pixelSize > 0 ? f.pixelSize : Math.round(f.pointSize * 96 / 72)
+        return Math.max(10, Math.round(px * 0.9))
+    }
 
     // Misturas sobre a cor do texto: funcionam nos dois esquemas, ao contrário
     // de um cinza fixo (que some no escuro) ou de um preto fixo no claro.

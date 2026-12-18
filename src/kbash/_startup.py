@@ -30,16 +30,26 @@ def hide_user_site() -> bool:
     Devolve `True` se removeu algo. `RT_ALLOW_USER_SITE=1` desliga a trava.
     Idempotente.
     """
-    if os.environ.get("RT_ALLOW_USER_SITE"):
+    allow = os.environ.get("RT_ALLOW_USER_SITE", "").lower()
+    if allow in ("1", "true", "yes"):
+        return False
+    raw_base = site.getuserbase()
+    if not raw_base:
         return False
     try:
-        user_base = os.path.realpath(site.getuserbase())
-    except (AttributeError, OSError):
+        user_base = os.path.realpath(raw_base)
+    except (AttributeError, OSError, ValueError):
         return False
     before = len(sys.path)
     kept = []
     for entry in sys.path:
-        real = os.path.realpath(entry or ".")
+        if not entry:
+            continue  # ignora cwd ("")
+        try:
+            real = os.path.realpath(entry)
+        except (OSError, ValueError):
+            kept.append(entry)
+            continue
         in_user_site = real == user_base or real.startswith(user_base + os.sep)
         if in_user_site and _has_conflicting_package(real):
             continue

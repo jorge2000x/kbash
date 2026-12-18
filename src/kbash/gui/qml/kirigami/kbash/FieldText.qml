@@ -47,7 +47,13 @@ Item {
                  : root.fieldType === "time" ? "00:00" : ""
         validator: root.fieldType === "number" ? numberValidator
                  : (root.fieldPattern !== "" ? patternValidator : null)
-        onTextEdited: root.textEdited(text)
+        onTextEdited: {
+            // Normaliza literais da máscara: "--" → "", ":" → ""
+            var t = text
+            if (root.fieldType === "date" && t === "--") t = ""
+            if (root.fieldType === "time" && t === ":") t = ""
+            root.textEdited(t)
+        }
 
         function sync() {
             if (!activeFocus)

@@ -27,10 +27,14 @@ AppDialog {
     property string fieldError: ""
 
     function fieldText(): string {
-        if (kind === "number") return numberField.text
-        if (kind === "date") return dateField.text
-        if (kind === "time") return timeField.text
-        return ""
+        var t = ""
+        if (kind === "number") t = numberField.text
+        else if (kind === "date") t = dateField.text
+        else if (kind === "time") t = timeField.text
+        // Normaliza literais da máscara: "--" → "", ":" → ""
+        if (kind === "date" && t === "--") t = ""
+        if (kind === "time" && t === ":") t = ""
+        return t
     }
 
     // o aceite só fecha o diálogo se a resposta for válida: o terminal recusaria o mesmo valor

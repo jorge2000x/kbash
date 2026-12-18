@@ -22,7 +22,7 @@ CheckBox {
         border.width: 1
         border.color: marcado || control.down || control.visualFocus || control.hovered
             ? Kirigami.Theme.highlightColor
-            : "black"
+            : theme.hairline(Kirigami.Theme.textColor)
 
         // "check" desenhado com dois Rectangles (canto curto + longo)
         Rectangle {
@@ -30,7 +30,7 @@ CheckBox {
             width: 4
             height: 8
             radius: 2
-            color: "white"
+            color: Kirigami.Theme.highlightedTextColor
             x: parent.width / 2 - 6
             y: parent.height / 2 - 2
             rotation: -45
@@ -40,7 +40,7 @@ CheckBox {
             width: 4
             height: 14
             radius: 2
-            color: "white"
+            color: Kirigami.Theme.highlightedTextColor
             x: parent.width / 2 - 2
             y: parent.height / 2 - 6
             rotation: 45

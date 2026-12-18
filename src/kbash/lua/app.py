@@ -233,7 +233,11 @@ class LuaApp:
         # Válido: limpa o pendente, grava em ``estado`` e chama ``changed``.
         self._pending.pop(key, None)
         self._write_state(bind, from_field(widget.type, text))
-        self._call(table["changed"])
+        state_before = self._snapshot_state()
+        try:
+            self._call(table["changed"])
+        finally:
+            self._clear_pending_on_state_change(state_before)
 
     @require(lambda key: isinstance(key, str), "chave do botão")
     def click(self, key: str) -> None:
@@ -244,12 +248,28 @@ class LuaApp:
         """
         entry = self._widgets.get(key)
         if entry is not None and entry[1].type == "button":
-            state_before = dict(self._state()) if lua_type(self._state()) == "table" else {}
-            self._call(entry[0]["run"])
-            self._clear_pending_on_state_change(state_before)
+            state_before = self._snapshot_state()
+            try:
+                self._call(entry[0]["run"])
+            finally:
+                self._clear_pending_on_state_change(state_before)
+
+    def _snapshot_state(self) -> dict:
+        """Cópia rasa do estado Lua (listas convertidas para lista Python)."""
+        state = self._state()
+        if lua_type(state) != "table":
+            return {}
+        result = {}
+        for k in state:
+            v = state[k]
+            if lua_type(v) == "table":
+                result[k] = list(_strings(v))
+            else:
+                result[k] = v
+        return result
 
     def _clear_pending_on_state_change(self, state_before: dict) -> None:
-        """Limpa pendings whose ``bind`` mudou externamente durante um botão."""
+        """Limpa pendings whose ``bind`` mudou externamente."""
         state = self._state()
         if lua_type(state) != "table":
             return
@@ -286,8 +306,9 @@ class LuaApp:
 
 
 def _indexes(table: Any) -> list[int]:
-    """Índices numéricos em ordem: ``nil`` no meio não corta a lista."""
-    return sorted(key for key in table if isinstance(key, int))
+    """Índices numéricos em ordem: ``nil`` no meio não corta a lista.
+    Exclui ``bool`` (que é subclass de ``int`` em Python)."""
+    return sorted(key for key in table if isinstance(key, int) and not isinstance(key, bool))
 
 
 def _items(tree: Any) -> list[Any]:
