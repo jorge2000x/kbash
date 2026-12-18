@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from kbash.gui.library import icone_do_bundle
+from kbash.gui.app import icone_do_bundle
 
 CAMINHO_DO_ICONE = Path("usr") / "share" / "icons" / "hicolor" / "scalable" / "apps" / "kbash.svg"
 
