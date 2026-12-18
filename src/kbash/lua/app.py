@@ -60,6 +60,7 @@ class LuaApp:
         self._app_icon = ""
         self._app_width = 0
         self._app_height = 0
+        self._app_menu: list[tuple[str, str]] = []  # [(label, action_id), ...]
         # Event é thread-safe: a GUI pode cancelar enquanto a thread de
         # trabalho executa Lua, sem race condition em leitura/escrita.
         self._cancelled = threading.Event()
@@ -380,6 +381,15 @@ class LuaApp:
             height = options["height"]
             if height is not None:
                 self._app_height = int(height)
+            menu = options["menu"]
+            if lua_type(menu) == "table":
+                self._app_menu = []
+                for i in _indexes(menu):
+                    item = menu[i]
+                    if lua_type(item) == "table":
+                        label = _text(item[1]) or _text(item["label"])
+                        action = _text(item["run"]) if item["run"] is not None else _text(item[2])
+                        self._app_menu.append((label, action))
 
     def _install(self) -> None:
         globals_ = self._runtime.globals()

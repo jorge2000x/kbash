@@ -16,11 +16,39 @@ Kirigami.ApplicationWindow {
     visible: true
     title: bridge.scriptName
 
-    header: AppHeader {
-        title: bridge.scriptName
-        subtitle: bridge.scriptDescription
-        iconName: bridge.scriptIcon
-        iconFile: bridge.scriptIconFile
+    header: ToolBar {
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: Kirigami.Units.largeSpacing * 2
+            anchors.rightMargin: Kirigami.Units.largeSpacing * 2
+            spacing: Kirigami.Units.largeSpacing
+
+            AppHeader {
+                title: bridge.scriptName
+                subtitle: bridge.scriptDescription
+                iconName: bridge.scriptIcon
+                iconFile: bridge.scriptIconFile
+                Layout.fillWidth: true
+            }
+
+            ToolButton {
+                visible: bridge.appMenu.length > 0
+                icon.name: "open-menu"
+                onClicked: menu.popup()
+
+                Menu {
+                    id: menu
+                    Repeater {
+                        model: bridge.appMenu
+                        delegate: MenuItem {
+                            required property var modelData
+                            text: modelData[0]
+                            onTriggered: bridge.menuAction(modelData[1])
+                        }
+                    }
+                }
+            }
+        }
     }
 
     footer: ToolBar {

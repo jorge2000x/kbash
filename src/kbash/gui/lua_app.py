@@ -377,6 +377,17 @@ class LuaBridge(QObject):
     def _get_app_height(self) -> int:
         return self._app._app_height or 700
 
+    def _get_app_menu(self) -> list[list[str]]:
+        return [[label, action] for label, action in self._app._app_menu]
+
+    @Slot(str)
+    def menuAction(self, action_id: str) -> None:
+        """Executa uma ação do menu."""
+        # A ação é um nome de função Lua ou um callback
+        # Por enquanto, apenas emite log
+        self._output = [*self._output, f"[menu] {action_id}"][-OUTPUT_LINES:]
+        self.outputChanged.emit()
+
     scriptName = Property(str, _get_title, notify=infoChanged)
     scriptDescription = Property(str, _get_description, notify=infoChanged)
     scriptIcon = Property(str, _get_app_icon, notify=infoChanged)
@@ -387,6 +398,7 @@ class LuaBridge(QObject):
     scriptIconFile = Property(str, _get_icon_file, notify=infoChanged)
     appWidth = Property(int, _get_app_width, notify=infoChanged)
     appHeight = Property(int, _get_app_height, notify=infoChanged)
+    appMenu = Property("QVariantList", _get_app_menu, notify=infoChanged)
     widgets = Property(QObject, _get_widgets, constant=True)
     footerWidgets = Property(QObject, _get_footer_widgets, constant=True)
     busy = Property(bool, lambda self: self._busy, notify=busyChanged)
