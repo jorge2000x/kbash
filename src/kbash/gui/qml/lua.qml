@@ -66,38 +66,39 @@ Kirigami.ApplicationWindow {
                     Rectangle {
                         anchors.fill: parent
                         visible: row.inCard
-                        radius: theme.cornerRadius
+                        // radius só nos cantos externos: first arredonda o topo,
+                        // last arredonda a base, middle não arredonda nada.
+                        radius: (row.isFirst || row.isLast) ? theme.cornerRadius : 0
                         color: theme.faint(theme.text)
                         border.width: 1
                         border.color: theme.hairline(theme.text)
-                        // Cantos quadrados onde o card continua:
-                        // no first, a base é quadrada; no last, o topo é quadrado.
+                        // Para first: cobre a base com quadrado (remove radius inferior).
+                        // Para last: cobre o topo com quadrado (remove radius superior).
                         Rectangle {
-                            visible: row.isFirst || row.isMiddle
+                            visible: row.isFirst
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
-                            height: row.isFirst ? theme.cornerRadius : 0
-                            color: row.inCard ? theme.faint(theme.text) : "transparent"
+                            height: theme.cornerRadius
+                            color: theme.faint(theme.text)
                         }
                         Rectangle {
-                            visible: row.isLast || row.isMiddle
+                            visible: row.isLast
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.top: parent.top
-                            height: row.isLast ? theme.cornerRadius : 0
-                            color: row.inCard ? theme.faint(theme.text) : "transparent"
+                            height: theme.cornerRadius
+                            color: theme.faint(theme.text)
                         }
                     }
 
                     // Conteúdo da linha
                     ColumnLayout {
                         id: content
-                        anchors.fill: parent
+                        anchors.left: parent.left
+                        anchors.right: parent.right
                         anchors.leftMargin: row.inCard ? Kirigami.Units.largeSpacing : 0
                         anchors.rightMargin: row.inCard ? Kirigami.Units.largeSpacing : 0
-                        anchors.topMargin: row.inCard ? Kirigami.Units.smallSpacing : 0
-                        anchors.bottomMargin: row.inCard ? Kirigami.Units.smallSpacing : 0
                         spacing: Kirigami.Units.smallSpacing
 
                         // Grupo: heading do card
