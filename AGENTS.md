@@ -1,22 +1,34 @@
-# AGENTS.md — regras de desenvolvimento (base: SPEC.md)
+# Guia de desenvolvimento (`AGENTS.md`)
 
-Leia `SPEC.md` antes de qualquer tarefa e cite a seção que está implementando.
+Instruções curtas para trabalhar neste repositório (humanos ou agentes).
 
-- Trabalhe **um passo por vez**. Não altere código fora do escopo pedido.
-- `core/` e `lua/` **nunca importam Qt** (SPEC.md §2). Python puro, testável sem display.
-- Escreva testes junto com o código (em commit próprio, ver `CLAUDE.md`); rode `pytest` antes de concluir.
-- Nunca use `shell=True`; monte argumentos como lista.
-- Python ≥ 3.11, com type hints em todo código novo.
-- O runtime só dá UI: lógica de app e comandos ficam no Lua e no shell. Não recrie parser, executor nem protocolo.
-- Se a spec estiver ambígua ou errada, **pare e proponha a mudança** em vez de improvisar.
-- Commits pequenos, um por etapa funcional.
+## Fronteiras
 
-## Convenções
+- `src/kbash/core/` e `src/kbash/lua/` **não importam Qt**.
+- Não use `shell=True` em Python; passe argumentos como lista.
+- Em QML, importe `org.kde.kirigami` **sem versão**.
+- Lógica de app e comandos do sistema pertencem ao script Lua, não ao runtime Python.
 
-- Comandos: `pytest`, `kbash check app.lua`, `tools/verificar.sh` (portão).
-- Testes de GUI: `QT_QPA_PLATFORM=offscreen`, com o PySide6 **da distro** (o do pip não carrega o Kirigami do sistema; `PYTHONNOUSERSITE=1`).
-- Entry point: `kbash` (`python -m kbash`, que passa pela trava do interpretador em `main.py`).
-- Erros do app Lua são `LuaAppError` (subclasse de `KbashError`); a CLI imprime e sai com 2.
-- Kirigami: `import org.kde.kirigami` **sem versão**. Nem todo `Kirigami.X` existe: verifique no runtime antes de usar
-  (verificados: ApplicationWindow, Page, PasswordField, Dialog, Icon, Heading, InlineMessage, Action, OverlaySheet;
-  botões, campos, combos, switches e barras são QtQuick.Controls ou controles próprios).
+## Fluxo de mudança
+
+- Faça commits pequenos e escopo focado.
+- Separe mudanças de teste (`tests/`) das mudanças de implementação (`src/`) quando for conveniente revisar o comportamento isoladamente.
+- Toda função pública nova em `core/` e `lua/` deve ter type hints (Python `>= 3.11`).
+- Evite `# type: ignore` sem motivo/código e `except Exception: pass`.
+- Se um teste ou invariante divergir do código real, corrija a causa ou documente explicitamente a divergência em vez de mascarar o teste.
+
+## Comandos úteis
+
+```bash
+# Validação principal
+tools/verificar.sh
+
+# Sem mutmut (mais rápido)
+PULAR_MUTMUT=1 tools/verificar.sh
+
+# Métricas e testes de GUI (exige Kirigami do sistema)
+QT_QPA_PLATFORM=offscreen PYTHONNOUSERSITE=1 tools/testes-extras.sh
+
+# Testar um script Lua sem abrir janela
+kbash check examples/widgets.lua
+```
