@@ -228,7 +228,7 @@ if [ -d "$PL" ]; then
     for d in sqldrivers tls wayland-graphics-integration-server \
              platforminputcontexts qtwebenginecore; do
         if [ -n "$PL" ]; then
-            rm -rf "$PL/$d" 2>/dev/null || true
+            rm -rf "${PL:?}/$d" 2>/dev/null || true
         fi
     done
 fi
