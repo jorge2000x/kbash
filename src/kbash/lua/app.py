@@ -139,7 +139,7 @@ class LuaApp:
     def _walk_children(self, group: Any, found: dict[str, tuple[Any, Widget]]) -> None:
         # Marca o group como "first" (abre o card)
         group_key = None
-        for key, (table, widget) in found.items():
+        for key, (table, _widget) in found.items():
             if table is group:
                 group_key = key
                 break

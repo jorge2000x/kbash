@@ -33,13 +33,12 @@ def hide_user_site() -> bool:
     kept = []
     for entry in sys.path:
         real = os.path.realpath(entry or ".")
-        if real == user_base or real.startswith(user_base + os.sep):
-            # Dentro do user site: só remove se contiver pacote conflitante.
-            if any(
-                (Path(real) / pkg).exists() or (Path(real) / f"{pkg.lower()}").exists()
-                for pkg in CONFLICTING
-            ):
-                continue
+        # Dentro do user site: só remove se contiver pacote conflitante.
+        if (real == user_base or real.startswith(user_base + os.sep)) and any(
+            (Path(real) / pkg).exists() or (Path(real) / f"{pkg.lower()}").exists()
+            for pkg in CONFLICTING
+        ):
+            continue
         kept.append(entry)
     sys.path[:] = kept
     return len(sys.path) != before
