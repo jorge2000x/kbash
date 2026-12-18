@@ -119,6 +119,7 @@ class LuaBridge(QObject):
 
     def __init__(self, script: Path, parent: QObject | None = None) -> None:
         super().__init__(parent)
+        self._script = script
         self.ui = QtUi(self)
         self.ui.promptRequested.connect(self.promptRequested)
         self.ui.notifyRaised.connect(self.notifyRaised)
@@ -137,8 +138,14 @@ class LuaBridge(QObject):
         self._app = LuaApp(self.ui, self._emit)
         self._jobs: queue.Queue[Callable[[], None] | None] = queue.Queue()
         self._thread = threading.Thread(target=self._work, name="kbash-lua", daemon=True)
+        # A thread NÃO é iniciada aqui — só após o QML carregar com sucesso
+        # (ver create_lua_engine). Se o QML falhar, a thread não acessa
+        # objetos destruídos.
+
+    def start(self) -> None:
+        """Inicia a thread de trabalho. Chamado após load_ui bem-sucedido."""
         self._thread.start()
-        self._submit(lambda: self._app.load(script), busy=True)
+        self._submit(lambda: self._app.load(self._script), busy=True)
 
     # -- thread do Lua ---------------------------------------------------
     def _emit(self, kind: str, data: Any) -> None:
@@ -302,6 +309,7 @@ def create_lua_engine(script: Path) -> tuple[Any, Any, LuaBridge]:
     bridge = LuaBridge(script.resolve())
     if not load_ui(engine, bridge, "lua.qml"):
         raise RuntimeError("falha ao carregar o QML principal")
+    bridge.start()
     return app, engine, bridge
 
 
