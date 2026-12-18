@@ -260,6 +260,9 @@ class LuaApp:
             source=_text(table["source"]),
             indeterminate=bool(table["indeterminate"]) if table["indeterminate"] is not None else False,
             items=_parse_list_items(table["items"] if table["items"] is not None else table[2]),
+            collapsed=bool(table["collapsed"]) if table["collapsed"] is not None else False,
+            details=_text(table["details"]),
+            action_text=_text(table["action_text"]),
         )
 
     # -- estado -----------------------------------------------------------

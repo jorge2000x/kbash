@@ -30,6 +30,8 @@ AppDivider 1.0 AppDivider.qml
 AppImage 1.0 AppImage.qml
 AppProgress 1.0 AppProgress.qml
 AppList 1.0 AppList.qml
+AppSection 1.0 AppSection.qml
+AppStatusPage 1.0 AppStatusPage.qml
 
 # Componentes de campo (internos, usados pelo OptionField)
 FieldText 1.0 FieldText.qml

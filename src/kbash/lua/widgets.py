@@ -40,6 +40,8 @@ KINDS = {
     "image": "image",
     "progress": "progress",
     "list": "list",
+    "section": "section",
+    "status_page": "status_page",
 }
 
 FIELD_TYPES = frozenset(
@@ -99,6 +101,10 @@ class Widget:
     indeterminate: bool = False  # progress: modo indeterminado
     # Campos para list
     items: tuple[tuple[str, str], ...] = ()  # list: [(label, data), ...]
+    # Campos para section, status_page
+    collapsed: bool = False  # section: inicialmente recolhido
+    details: str = ""  # status_page: detalhes expandidos
+    action_text: str = ""  # status_page: texto do botão de ação
 
 
 @require(lambda kind: kind in FIELD_TYPES, "só campos têm valor")

@@ -167,6 +167,8 @@ Kirigami.ApplicationWindow {
                                     if (modelData.type === "image") return imageComp
                                     if (modelData.type === "progress") return progressComp
                                     if (modelData.type === "list") return listComp
+                                    if (modelData.type === "section") return sectionComp
+                                    if (modelData.type === "status_page") return statusPageComp
                                     return fieldComp
                                 }
 
@@ -284,6 +286,27 @@ Kirigami.ApplicationWindow {
                                         value: parseFloat(modelData.value) || 0
                                         text: modelData.text
                                         indeterminate: modelData.indeterminate
+                                    }
+                                }
+
+                                Component {
+                                    id: sectionComp
+                                    AppSection {
+                                        title: modelData.label
+                                        collapsed: modelData.collapsed
+                                    }
+                                }
+
+                                Component {
+                                    id: statusPageComp
+                                    AppStatusPage {
+                                        title: modelData.title !== "" ? modelData.title : modelData.label
+                                        message: modelData.value
+                                        tone: modelData.tone !== "" ? modelData.tone : "info"
+                                        iconName: modelData.icon
+                                        details: modelData.details
+                                        actionText: modelData.action_text !== "" ? modelData.action_text : qsTr("Fechar")
+                                        onActionTriggered: bridge.click(modelData.key)
                                     }
                                 }
 
