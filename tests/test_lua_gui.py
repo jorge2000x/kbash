@@ -151,3 +151,151 @@ def test_janela_de_progresso_fecha_quando_o_script_termina(janela):
     bridge.click("button:Progresso")
     espera(app, lambda: not bridge.busy and len(vistos) == 2)
     assert vistos == [True, False]
+
+
+# --- Novos widgets visuais ---
+
+SCRIPT_VISUAIS = """
+function tela()
+  return {
+    alert { "Atenção!", tone = "warning", title = "Aviso" },
+    status { "Serviço", value = "ativo", tone = "positive" },
+    summary { { "Perfil", "Recommended" }, { "Backup", "Sim" } },
+    code { "comando --flag", title = "Comando" },
+  }
+end
+"""
+
+
+def test_widgets_visuais_renderizam(tmp_path: Path):
+    script = tmp_path / "visuais.lua"
+    script.write_text(SCRIPT_VISUAIS, encoding="utf-8")
+    atual = QCoreApplication.instance()
+    if atual is not None and not isinstance(atual, QGuiApplication):
+        pytest.skip("outro teste já criou um QCoreApplication")
+    try:
+        app, engine, bridge = create_lua_engine(script)
+    except RuntimeError as exc:
+        pytest.skip(str(exc))
+    try:
+        espera(app, lambda: bridge.widgets.rowCount() > 0 and not bridge.busy)
+        assert bridge.widgets.rowCount() == 4
+        # Verifica que os widgets visuais estão presentes
+        model = bridge.widgets
+        nomes = {bytes(v).decode(): k for k, v in model.roleNames().items()}
+        tipos = [model.data(model.index(i), nomes["type"]) for i in range(model.rowCount())]
+        assert "alert" in tipos
+        assert "status" in tipos
+        assert "summary" in tipos
+        assert "code" in tipos
+    finally:
+        bridge.shutdown()
+        engine.deleteLater()
+
+
+SCRIPT_FOOTER = """
+function tela()
+  return {
+    input { "Nome", bind = "nome" },
+    footer_button { "Cancelar", tone = "default", run = function() log("cancelou") end },
+    footer_button { "Salvar", tone = "primary", run = function() log("salvou") end },
+  }
+end
+"""
+
+
+def test_footer_button_renderiza_no_rodape(tmp_path: Path):
+    script = tmp_path / "footer.lua"
+    script.write_text(SCRIPT_FOOTER, encoding="utf-8")
+    atual = QCoreApplication.instance()
+    if atual is not None and not isinstance(atual, QGuiApplication):
+        pytest.skip("outro teste já criou um QCoreApplication")
+    try:
+        app, engine, bridge = create_lua_engine(script)
+    except RuntimeError as exc:
+        pytest.skip(str(exc))
+    try:
+        espera(app, lambda: bridge.footerWidgets.rowCount() > 0 and not bridge.busy)
+        assert bridge.footerWidgets.rowCount() == 2
+        # Verifica que os botões de footer estão no model separado
+        model = bridge.footerWidgets
+        nomes = {bytes(v).decode(): k for k, v in model.roleNames().items()}
+        labels = [model.data(model.index(i), nomes["label"]) for i in range(model.rowCount())]
+        assert "Cancelar" in labels
+        assert "Salvar" in labels
+        # A tela principal não deve ter os footer buttons
+        assert bridge.widgets.rowCount() == 1
+    finally:
+        bridge.shutdown()
+        engine.deleteLater()
+
+
+SCRIPT_SLIDER = """
+estado = { volume = 50 }
+function tela()
+  return {
+    slider { "Volume", bind = "volume", min = 0, max = 100, step = 10 },
+  }
+end
+"""
+
+
+def test_slider_renderiza_e_atualiza(tmp_path: Path):
+    script = tmp_path / "slider.lua"
+    script.write_text(SCRIPT_SLIDER, encoding="utf-8")
+    atual = QCoreApplication.instance()
+    if atual is not None and not isinstance(atual, QGuiApplication):
+        pytest.skip("outro teste já criou um QCoreApplication")
+    try:
+        app, engine, bridge = create_lua_engine(script)
+    except RuntimeError as exc:
+        pytest.skip(str(exc))
+    try:
+        espera(app, lambda: bridge.widgets.rowCount() > 0 and not bridge.busy)
+        assert bridge.widgets.rowCount() == 1
+        # Simula mudança de valor via bridge
+        bridge.setOption("slider:volume", "70")
+        espera(app, lambda: not bridge.busy)
+        # Verifica que o valor foi atualizado no model
+        model = bridge.widgets
+        nomes = {bytes(v).decode(): k for k, v in model.roleNames().items()}
+        valor = model.data(model.index(0), nomes["value"])
+        assert valor == "70"
+    finally:
+        bridge.shutdown()
+        engine.deleteLater()
+
+
+SCRIPT_TEXTAREA = """
+estado = { descr = "" }
+function tela()
+  return {
+    input_text { "Descrição", bind = "descr" },
+  }
+end
+"""
+
+
+def test_input_text_multilinha_renderiza(tmp_path: Path):
+    script = tmp_path / "textarea.lua"
+    script.write_text(SCRIPT_TEXTAREA, encoding="utf-8")
+    atual = QCoreApplication.instance()
+    if atual is not None and not isinstance(atual, QGuiApplication):
+        pytest.skip("outro teste já criou um QCoreApplication")
+    try:
+        app, engine, bridge = create_lua_engine(script)
+    except RuntimeError as exc:
+        pytest.skip(str(exc))
+    try:
+        espera(app, lambda: bridge.widgets.rowCount() > 0 and not bridge.busy)
+        assert bridge.widgets.rowCount() == 1
+        # Simula digitação
+        bridge.setOption("text:descr", "linha1\nlinha2")
+        espera(app, lambda: not bridge.busy)
+        model = bridge.widgets
+        nomes = {bytes(v).decode(): k for k, v in model.roleNames().items()}
+        valor = model.data(model.index(0), nomes["value"])
+        assert "linha1" in valor
+    finally:
+        bridge.shutdown()
+        engine.deleteLater()
