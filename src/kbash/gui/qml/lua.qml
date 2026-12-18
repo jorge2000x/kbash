@@ -119,7 +119,7 @@ Kirigami.ApplicationWindow {
 
             // Renderiza sections (cards para groups)
             Repeater {
-                model: bridge.getSections()
+                model: bridge.sections
 
                 delegate: Rectangle {
                     required property var modelData
