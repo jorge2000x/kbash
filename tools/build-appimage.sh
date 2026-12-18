@@ -384,13 +384,27 @@ exit \$_rc
 APPRUN
 chmod +x "$BUILD/AppRun"
 
-# o ícone: SVG do repositório, na raiz do AppDir (o .desktop aponta pra kbash) e
-# no tema hicolor, de onde a janela o lê (gui/app.py: icone_do_bundle)
+# o ícone: SVG do repositório, no tema hicolor (de onde a janela o lê:
+# gui/app.py: icone_do_bundle) e PNG 256x256 na raiz do AppDir (o appimagetool
+# precisa de um PNG com o nome do Icon=kbash do .desktop para crear o .DirIcon).
 log "ícone"
 ICONE="$REPO/packaging/icons/kbash.svg"
 [ -f "$ICONE" ] || { echo "erro: ícone ausente em $ICONE" >&2; exit 1; }
-install -Dm644 "$ICONE" "$BUILD/kbash.svg"
 install -Dm644 "$ICONE" "$APP/share/icons/hicolor/scalable/apps/kbash.svg"
+# Converte SVG → PNG 256x256 para a raiz do AppDir (requisito do appimagetool).
+if command -v rsvg-convert >/dev/null 2>&1; then
+    rsvg-convert -w 256 -h 256 "$ICONE" -o "$BUILD/kbash.png"
+elif command -v inkscape >/dev/null 2>&1; then
+    inkscape "$ICONE" --export-type=png --export-filename="$BUILD/kbash.png" \
+        --export-width=256 --export-height=256
+elif command -v convert >/dev/null 2>&1; then
+    convert -background none -resize 256x256 "$ICONE" "$BUILD/kbash.png"
+else
+    echo "erro: nenhuma ferramenta de conversão SVG→PNG encontrada" >&2
+    echo "  instale librsvg2-bin (rsvg-convert), inkscape ou imagemagick" >&2
+    exit 1
+fi
+[ -f "$BUILD/kbash.png" ] || { echo "erro: falha ao converter ícone para PNG" >&2; exit 1; }
 cat > "$BUILD/kbash.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application

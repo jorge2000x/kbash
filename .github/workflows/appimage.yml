@@ -54,7 +54,8 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates curl gnupg \
-            software-properties-common binutils file squashfs-tools xz-utils python3
+            software-properties-common binutils file squashfs-tools xz-utils python3 \
+            librsvg2-bin
 
       - name: Python 3.11 (PPA deadsnakes)
         run: |
