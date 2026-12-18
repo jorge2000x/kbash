@@ -248,6 +248,9 @@ Kirigami.ApplicationWindow {
                                     AppTable {
                                         columns: modelData.columns
                                         rows: modelData.rows
+                                        onRowSelected: function(index) {
+                                            bridge.setOption(modelData.key, String(index))
+                                        }
                                     }
                                 }
 
@@ -255,6 +258,10 @@ Kirigami.ApplicationWindow {
                                     id: stepsComp
                                     AppSteps {
                                         steps: modelData.steps_list
+                                        currentStep: parseInt(modelData.value) || 0
+                                        onStepChanged: function(index) {
+                                            bridge.setOption(modelData.key, String(index))
+                                        }
                                     }
                                 }
 
@@ -275,6 +282,9 @@ Kirigami.ApplicationWindow {
                                     id: listComp
                                     AppList {
                                         items: modelData.items
+                                        onItemSelected: function(index, data) {
+                                            bridge.setOption(modelData.key, String(index))
+                                        }
                                     }
                                 }
 
@@ -285,13 +295,6 @@ Kirigami.ApplicationWindow {
                                         value: parseFloat(modelData.value) || 0
                                         text: modelData.text
                                         indeterminate: modelData.indeterminate
-                                    }
-                                }
-
-                                Component {
-                                    id: listComp
-                                    AppList {
-                                        items: modelData.items
                                     }
                                 }
 

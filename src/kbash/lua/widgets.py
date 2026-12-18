@@ -50,6 +50,9 @@ FIELD_TYPES = frozenset(
 #: Tipos visuais (não são campos editáveis, não têm valor)
 VISUAL_TYPES = frozenset(("alert", "status", "summary", "code"))
 
+#: Tipos interativos (têm bind e enviam seleção de volta ao Lua)
+INTERACTIVE_TYPES = frozenset(("list", "table", "steps"))
+
 _VALIDATED = frozenset(("number", "slider", "date", "time"))
 
 

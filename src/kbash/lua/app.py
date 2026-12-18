@@ -18,7 +18,7 @@ from ..core.errors import KbashError
 from ..core.ui import Ui
 from .dialogs import Dialogs
 from .widgets import (
-    FIELD_TYPES, KINDS, Widget, _text, field_error, from_field,
+    FIELD_TYPES, INTERACTIVE_TYPES, KINDS, Widget, _text, field_error, from_field,
     initial_value, to_field,
 )
 
@@ -197,7 +197,7 @@ class LuaApp:
         minimum, maximum = _text(table["min"]), _text(table["max"])
         value = ""
         pending: str | None = None
-        if kind in FIELD_TYPES:
+        if kind in FIELD_TYPES or kind in INTERACTIVE_TYPES:
             if bind is None or not str(bind).strip():
                 raise LuaAppError(f'o campo "{label}" precisa de bind = "nome" (não vazio)')
             if any("," in choice for choice in choices) and kind == "multi":
