@@ -471,7 +471,11 @@ SCRIPT_CONFIRM_OPTS = """
 function tela()
   return {
     button { "Deletar", run = function()
-      local ok = confirm("Tem certeza?", title = "Atenção", accept_text = "Deletar", reject_text = "Cancelar", danger = true)
+      local ok = confirm("Tem certeza?",
+        title = "Atenção",
+        accept_text = "Deletar",
+        reject_text = "Cancelar",
+        danger = true)
       if ok then log("deletou") end
     end },
   }
