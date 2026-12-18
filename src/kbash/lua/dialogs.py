@@ -69,18 +69,23 @@ class Dialogs:
     def _password(self, label: Any) -> Any:
         return self.ask("input", str(label), secret=True)
 
-    def _confirm(self, text: Any, default: Any = None, **kwargs: Any) -> bool:
-        # Suporta opções: title, accept_text, reject_text, danger
-        title = kwargs.get("title")
-        accept_text = kwargs.get("accept_text")
-        reject_text = kwargs.get("reject_text")
-        danger = kwargs.get("danger", False)
-        label = str(title) if title else str(text)
+    def _confirm(self, text: Any, default: Any = None, options: Any = None) -> bool:
+        # options é uma tabela Lua opcional: { title=..., accept_text=..., reject_text=..., danger=... }
+        title = None
+        accept_text = None
+        reject_text = None
+        danger = False
+        if options is not None and lua_type(options) == "table":
+            title = options["title"]
+            accept_text = options["accept_text"]
+            reject_text = options["reject_text"]
+            danger = bool(options["danger"]) if options["danger"] is not None else False
+        label = _text(title) if title is not None else str(text)
         extra: dict[str, Any] = {"default": bool(default)}
-        if accept_text:
-            extra["accept_text"] = str(accept_text)
-        if reject_text:
-            extra["reject_text"] = str(reject_text)
+        if accept_text is not None:
+            extra["accept_text"] = _text(accept_text)
+        if reject_text is not None:
+            extra["reject_text"] = _text(reject_text)
         if danger:
             extra["danger"] = True
         return self.ask("confirm", label, **extra) in (True, "yes")
@@ -111,15 +116,15 @@ class Dialogs:
             field = fields[i]
             if lua_type(field) != "table":
                 continue
-            kind = str(field.get("__widget", "input"))
+            kind = _text(field["__widget"]) or "input"
             label = _text(field[1]) if field[1] is not None else ""
-            bind = str(field.get("bind", f"field_{i}"))
-            default = field.get("default")
+            bind = _text(field["bind"]) or f"field_{i}"
+            default = field["default"]
             form_fields.append({
                 "kind": kind,
                 "label": label,
                 "bind": bind,
-                "default": str(default) if default is not None else "",
+                "default": _text(default) if default is not None else "",
             })
         if not form_fields:
             return None

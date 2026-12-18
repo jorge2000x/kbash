@@ -70,7 +70,7 @@ class Desktop(QObject):
     def pickFolder(self, token: str, title: str) -> None:
         self._open(token, title, {"directory": True})
 
-    @Slot(str, str, bool)
+    @Slot(str, str, bool, str)
     def pickOpenFile(self, token: str, title: str, multiple: bool, mode: str = "") -> None:
         # sem filtro: o QtDBus não expressa o ``a(sa(su))`` do portal a partir de Python
         options: dict[str, object] = {"multiple": bool(multiple)}
@@ -103,7 +103,7 @@ class Desktop(QObject):
         # Formato: /org/freedesktop/portal/desktop/request/<sender>/<token>
         # O sender é o nome único do nosso processo no D-Bus.
         sender = bus.baseService()
-        sender_clean = sender.replace(":", "_").lstrip("_")
+        sender_clean = sender.lstrip(":").replace(".", "_").replace(":", "_")
         expected_path = f"{PORTAL_PATH}/request/{sender_clean}/{handle_token}"
         connection = (PORTAL_SERVICE, expected_path, PORTAL_REQUEST, "Response")
         if not bus.connect(*connection, self, RESPONSE_SLOT):
