@@ -57,6 +57,9 @@ class LuaApp:
         self.emit = emit
         self.title = ""
         self.description = ""
+        self._app_icon = ""
+        self._app_width = 0
+        self._app_height = 0
         # Event é thread-safe: a GUI pode cancelar enquanto a thread de
         # trabalho executa Lua, sem race condition em leitura/escrita.
         self._cancelled = threading.Event()
@@ -336,9 +339,19 @@ class LuaApp:
             raise LuaAppError(str(exc)) from exc
 
     # -- funções visíveis no Lua ---------------------------------------------
-    def _set_info(self, title: Any, description: Any = None) -> None:
+    def _set_info(self, title: Any, description: Any = None, options: Any = None) -> None:
         self.title = str(title)
         self.description = "" if description is None else str(description)
+        if options is not None and lua_type(options) == "table":
+            icon = options["icon"]
+            if icon is not None:
+                self._app_icon = _text(icon)
+            width = options["width"]
+            if width is not None:
+                self._app_width = int(width)
+            height = options["height"]
+            if height is not None:
+                self._app_height = int(height)
 
     def _install(self) -> None:
         globals_ = self._runtime.globals()

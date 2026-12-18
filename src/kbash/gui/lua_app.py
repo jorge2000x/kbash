@@ -306,10 +306,21 @@ class LuaBridge(QObject):
     def _get_footer_widgets(self) -> QObject:
         return self._footer_model
 
+    def _get_app_icon(self) -> str:
+        return self._app._app_icon or "application-x-executable"
+
+    def _get_app_width(self) -> int:
+        return self._app._app_width or 720
+
+    def _get_app_height(self) -> int:
+        return self._app._app_height or 700
+
     scriptName = Property(str, _get_title, notify=infoChanged)
     scriptDescription = Property(str, _get_description, notify=infoChanged)
-    scriptIcon = Property(str, lambda self: "application-x-executable", constant=True)
+    scriptIcon = Property(str, _get_app_icon, notify=infoChanged)
     scriptIconFile = Property(str, lambda self: "", constant=True)
+    appWidth = Property(int, _get_app_width, notify=infoChanged)
+    appHeight = Property(int, _get_app_height, notify=infoChanged)
     widgets = Property(QObject, _get_widgets, constant=True)
     footerWidgets = Property(QObject, _get_footer_widgets, constant=True)
     busy = Property(bool, lambda self: self._busy, notify=busyChanged)

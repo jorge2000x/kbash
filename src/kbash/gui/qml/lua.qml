@@ -9,8 +9,8 @@ import kbash
 Kirigami.ApplicationWindow {
     id: window
 
-    width: 720
-    height: 700
+    width: bridge.appWidth
+    height: bridge.appHeight
     minimumWidth: 420
     minimumHeight: 360
     visible: true
