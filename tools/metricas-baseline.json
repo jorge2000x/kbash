@@ -122,7 +122,7 @@
     "src/kbash/lua/app.py::LuaApp._state": 2,
     "src/kbash/lua/app.py::LuaApp._walk": 9,
     "src/kbash/lua/app.py::LuaApp._walk_children": 4,
-    "src/kbash/lua/app.py::LuaApp._widget": 23,
+    "src/kbash/lua/app.py::LuaApp._widget": 24,
     "src/kbash/lua/app.py::LuaApp._write_state": 1,
     "src/kbash/lua/app.py::LuaApp.cancel": 1,
     "src/kbash/lua/app.py::LuaApp.check_can_ask": 2,
@@ -190,11 +190,11 @@
     "src/kbash/gui/lua_app.py": 27.48,
     "src/kbash/gui/ui_qt.py": 63.36,
     "src/kbash/lua/__init__.py": 100.0,
-    "src/kbash/lua/app.py": 17.41,
+    "src/kbash/lua/app.py": 17.21,
     "src/kbash/lua/check.py": 100.0,
     "src/kbash/lua/dialogs.py": 45.64,
     "src/kbash/lua/diff.py": 64.78,
-    "src/kbash/lua/widgets.py": 56.25,
+    "src/kbash/lua/widgets.py": 56.33,
     "src/kbash/main.py": 93.73
   }
 }
