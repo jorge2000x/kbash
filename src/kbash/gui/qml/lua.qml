@@ -46,6 +46,16 @@ Kirigami.ApplicationWindow {
             // um botão rodando: nada mais é clicável até ele terminar
             enabled: !bridge.busy
 
+            // Mensagem de estado vazio quando não há widgets
+            Kirigami.PlaceholderMessage {
+                visible: bridge.widgets.rowCount() === 0
+                icon.name: "dialog-information"
+                text: qsTr("Nenhum campo disponível")
+                explanation: qsTr("O script não declarando widgets na tela.")
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignHCenter
+            }
+
             Repeater {
                 model: bridge.widgets
 
@@ -55,7 +65,7 @@ Kirigami.ApplicationWindow {
 
                     Layout.fillWidth: true
 
-                    // Grupo: heading com linha decorativa (visual de seção)
+                    // Grupo: heading com separador Kirigami
                     ColumnLayout {
                         visible: row.model.type === "group"
                         Layout.fillWidth: true
@@ -70,10 +80,8 @@ Kirigami.ApplicationWindow {
                             Layout.fillWidth: true
                         }
 
-                        Rectangle {
+                        Kirigami.Separator {
                             Layout.fillWidth: true
-                            height: 1
-                            color: theme.hairline(theme.text)
                         }
                     }
 

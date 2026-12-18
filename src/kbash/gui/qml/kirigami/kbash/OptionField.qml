@@ -59,20 +59,13 @@ ColumnLayout {
         fieldMaxlen: root.maxlen
         fieldSecret: root.type === "password"
         fieldMultiline: root.type === "text"
+        showBrowseButton: root.type === "path" || root.type === "file"
         fieldPlaceholder: root.type === "date" ? qsTr("AAAA-MM-DD")
                         : root.type === "time" ? qsTr("HH:MM")
                         : root.type === "file" ? qsTr("Caminho do arquivo")
                         : ""
         onTextEdited: function(text) { bridge.setOption(root.optId, text) }
-    }
-
-    // Botão "Procurar…" para path/file
-    AppButton {
-        visible: root.type === "path" || root.type === "file"
-        text: qsTr("Procurar…")
-        variant: "default"
-        Layout.alignment: Qt.AlignLeft
-        onClicked: {
+        onBrowseRequested: {
             if (root.type === "file")
                 bridge.pickOpenFile(root.optId, qsTr("Escolher arquivo"), root.multiple)
             else

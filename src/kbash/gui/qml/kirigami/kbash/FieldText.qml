@@ -16,8 +16,10 @@ Item {
     property bool fieldSecret: false
     property string fieldPlaceholder: ""
     property bool fieldMultiline: false
+    property bool showBrowseButton: false  // para path/file: botão inline
 
     signal textEdited(string text)
+    signal browseRequested()
 
     Layout.fillWidth: true
     implicitHeight: textField.visible ? textField.implicitHeight : textArea.implicitHeight
@@ -34,35 +36,48 @@ Item {
     }
 
     // Campo de uma linha (string, path, file, number, date, time, password)
-    AppTextField {
-        id: textField
+    // Com showBrowseButton: usa RowLayout com botão inline.
+    RowLayout {
         visible: !root.fieldMultiline
         anchors.left: parent.left
         anchors.right: parent.right
-        placeholderText: root.fieldPlaceholder
-        echoMode: root.fieldSecret ? TextInput.Password : TextInput.Normal
-        maximumLength: root.fieldMaxlen !== "" ? Number(root.fieldMaxlen) : 32767
-        // Máscaras de entrada para date/time
-        inputMask: root.fieldType === "date" ? "0000-00-00"
-                 : root.fieldType === "time" ? "00:00" : ""
-        validator: root.fieldType === "number" ? numberValidator
-                 : (root.fieldPattern !== "" ? patternValidator : null)
-        onTextEdited: {
-            // Normaliza literais da máscara: "--" → "", ":" → ""
-            var t = text
-            if (root.fieldType === "date" && t === "--") t = ""
-            if (root.fieldType === "time" && t === ":") t = ""
-            root.textEdited(t)
+        spacing: Kirigami.Units.smallSpacing
+
+        AppTextField {
+            id: textField
+            Layout.fillWidth: true
+            placeholderText: root.fieldPlaceholder
+            echoMode: root.fieldSecret ? TextInput.Password : TextInput.Normal
+            maximumLength: root.fieldMaxlen !== "" ? Number(root.fieldMaxlen) : 32767
+            // Máscaras de entrada para date/time
+            inputMask: root.fieldType === "date" ? "0000-00-00"
+                     : root.fieldType === "time" ? "00:00" : ""
+            validator: root.fieldType === "number" ? numberValidator
+                     : (root.fieldPattern !== "" ? patternValidator : null)
+            onTextEdited: {
+                // Normaliza literais da máscara: "--" → "", ":" → ""
+                var t = text
+                if (root.fieldType === "date" && t === "--") t = ""
+                if (root.fieldType === "time" && t === ":") t = ""
+                root.textEdited(t)
+            }
+
+            function sync() {
+                if (!activeFocus)
+                    text = root.fieldValue !== undefined && root.fieldValue !== null ? root.fieldValue : ""
+            }
+            Component.onCompleted: sync()
+            Connections {
+                target: root
+                function onFieldValueChanged() { textField.sync() }
+            }
         }
 
-        function sync() {
-            if (!activeFocus)
-                text = root.fieldValue !== undefined && root.fieldValue !== null ? root.fieldValue : ""
-        }
-        Component.onCompleted: sync()
-        Connections {
-            target: root
-            function onFieldValueChanged() { textField.sync() }
+        AppButton {
+            visible: root.showBrowseButton
+            text: qsTr("Procurar…")
+            variant: "default"
+            onClicked: root.browseRequested()
         }
     }
 
