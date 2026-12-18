@@ -55,14 +55,27 @@ Kirigami.ApplicationWindow {
 
                     Layout.fillWidth: true
 
-                    Kirigami.Heading {
-                        objectName: "group:" + row.model.label
-                        level: 3
+                    // Grupo: heading com linha decorativa (visual de seção,
+                    // inspirado no FormCard do Kirigami Addons sem a dependency)
+                    ColumnLayout {
                         visible: row.model.type === "group"
-                        text: row.model.label
-                        wrapMode: Text.WordWrap
                         Layout.fillWidth: true
                         Layout.topMargin: Kirigami.Units.largeSpacing
+                        spacing: Kirigami.Units.smallSpacing
+
+                        Kirigami.Heading {
+                            objectName: "group:" + row.model.label
+                            level: 3
+                            text: row.model.label
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 1
+                            color: theme.hairline(theme.text)
+                        }
                     }
 
                     AppButton {
