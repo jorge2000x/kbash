@@ -359,8 +359,14 @@ class LuaApp:
         for name, kind in KINDS.items():
             globals_[name] = self._runtime.execute(_WIDGET_FACTORY, kind)
         globals_["app"] = self._set_info
+        globals_["flush"] = self._flush
         for name, function in self._dialogs.functions().items():
             globals_[name] = function
+
+    def _flush(self) -> None:
+        """Força um redesenho da tela durante a execução de um botão."""
+        if not self._rendering:
+            self.emit("flush", {})
 
 
 def _indexes(table: Any) -> list[int]:
