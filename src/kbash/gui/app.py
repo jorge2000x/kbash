@@ -144,7 +144,13 @@ def new_application(name: str) -> tuple[Any, Any]:
 
 
 def load_ui(engine: Any, bridge: Any, main: str) -> list[Any]:
-    """Aponta os import paths, expõe ``bridge`` e ``theme`` e carrega o QML ``main``."""
+    """Aponta os import paths, expõe ``bridge`` e ``theme`` e carrega o QML ``main``.
+
+    NÃO define parent = engine para bridge/theme: se o engine for destruído
+    (ex.: QML com erro), a destruição em cascata mataria os objetos e o Python
+    lançaria "Internal C++ object already deleted". Em vez disso, mantemos
+    referências Python até o fim da execução.
+    """
     from PySide6.QtCore import QUrl
 
     # qml/kirigami — os controles (módulo kbash)
@@ -152,13 +158,14 @@ def load_ui(engine: Any, bridge: Any, main: str) -> list[Any]:
     theme = _create_theme(engine, KIT)
     engine.rootContext().setContextProperty("theme", theme)
     engine.rootContext().setContextProperty("bridge", bridge)
-
-    # O context property do Qt guarda só o ponteiro C++: sem um parent, o
-    # objeto morre quando o Python libera a referência.
-    bridge.setParent(engine)
-    theme.setParent(engine)
     engine.load(QUrl.fromLocalFile(str(qml_dir() / main)))
+    # Mantém referências Python para evitar garbage collection.
+    _keepalive.append((bridge, theme))
     return engine.rootObjects()
+
+
+#: Mantém referências Python vivas até o fim (evita GC prematuro).
+_keepalive: list[tuple[Any, Any]] = []
 
 
 def _create_theme(engine: Any, kit: str) -> Any:

@@ -301,7 +301,6 @@ def create_lua_engine(script: Path) -> tuple[Any, Any, LuaBridge]:
     app, engine = new_application(script.stem)
     bridge = LuaBridge(script.resolve())
     if not load_ui(engine, bridge, "lua.qml"):
-        bridge.shutdown()
         raise RuntimeError("falha ao carregar o QML principal")
     return app, engine, bridge
 
