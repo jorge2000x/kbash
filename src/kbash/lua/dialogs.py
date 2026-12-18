@@ -67,8 +67,21 @@ class Dialogs:
     def _password(self, label: Any) -> Any:
         return self.ask("input", str(label), secret=True)
 
-    def _confirm(self, text: Any, default: Any = None) -> bool:
-        return self.ask("confirm", str(text), default=bool(default)) in (True, "yes")
+    def _confirm(self, text: Any, default: Any = None, **kwargs: Any) -> bool:
+        # Suporta opções: title, accept_text, reject_text, danger
+        title = kwargs.get("title")
+        accept_text = kwargs.get("accept_text")
+        reject_text = kwargs.get("reject_text")
+        danger = kwargs.get("danger", False)
+        label = str(title) if title else str(text)
+        extra: dict[str, Any] = {"default": bool(default)}
+        if accept_text:
+            extra["accept_text"] = str(accept_text)
+        if reject_text:
+            extra["reject_text"] = str(reject_text)
+        if danger:
+            extra["danger"] = True
+        return self.ask("confirm", label, **extra) in (True, "yes")
 
     def _pick(self, label: Any, choices: Any) -> Any:
         return self.ask("choice", str(label), choices=_choices(choices))

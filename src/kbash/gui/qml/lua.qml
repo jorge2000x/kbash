@@ -254,17 +254,20 @@ Kirigami.ApplicationWindow {
 
     Connections {
         target: bridge
-        function onPromptRequested(requestId, kind, text, label, defaultValue, choices, multi, secret, minimum, maximum) {
-            promptDialog.requestId = requestId
-            promptDialog.kind = kind
-            promptDialog.promptText = text
-            promptDialog.promptLabel = label
-            promptDialog.promptDefault = defaultValue
-            promptDialog.promptChoices = choices
-            promptDialog.promptMulti = multi
-            promptDialog.promptSecret = secret
-            promptDialog.promptMin = minimum || ""
-            promptDialog.promptMax = maximum || ""
+        function onPromptRequested(request) {
+            promptDialog.requestId = request.id
+            promptDialog.kind = request.kind
+            promptDialog.promptText = request.text
+            promptDialog.promptLabel = request.label
+            promptDialog.promptDefault = request.default
+            promptDialog.promptChoices = request.choices
+            promptDialog.promptMulti = request.multi
+            promptDialog.promptSecret = request.secret
+            promptDialog.promptMin = request.minimum || ""
+            promptDialog.promptMax = request.maximum || ""
+            promptDialog.promptAcceptText = request.acceptText || ""
+            promptDialog.promptRejectText = request.rejectText || ""
+            promptDialog.promptDanger = request.danger || false
             promptDialog.open()
         }
         function onNotifyRaised(text, level) {

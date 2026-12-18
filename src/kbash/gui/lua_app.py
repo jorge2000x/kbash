@@ -117,7 +117,7 @@ class WidgetModel(QAbstractListModel):
 class LuaBridge(QObject):
     """Objeto ``bridge`` do ``lua.qml``."""
 
-    promptRequested = Signal(str, str, str, str, "QVariant", "QStringList", bool, bool, str, str)
+    promptRequested = Signal("QVariantMap")
     notifyRaised = Signal(str, str)
     filePicked = Signal(str, "QStringList")
     infoChanged = Signal()

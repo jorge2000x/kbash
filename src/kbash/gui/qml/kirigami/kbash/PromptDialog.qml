@@ -18,10 +18,18 @@ AppDialog {
     property bool promptSecret: false
     property string promptMin: ""
     property string promptMax: ""
+    property string promptAcceptText: ""
+    property string promptRejectText: ""
+    property bool promptDanger: false
     property var selected: (promptChoices && promptChoices.length > 0) ? promptChoices[0] : ""
     property var selectedList: []
 
     readonly property bool isConfirm: kind === "confirm"
+
+    // Para confirm: textos customizados e modo danger
+    acceptText: isConfirm && promptAcceptText !== "" ? promptAcceptText : qsTr("OK")
+    rejectText: isConfirm && promptRejectText !== "" ? promptRejectText : qsTr("Cancelar")
+    acceptVariant: isConfirm && promptDanger ? "danger" : "primary"
 
     // erro da resposta number/date/time, na mesma regra do terminal (bridge.validateAnswer)
     property string fieldError: ""

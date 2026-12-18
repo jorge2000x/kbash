@@ -33,6 +33,10 @@ class Prompt:
     #: faixa de `number` (`""` = sem limite).
     minimum: str = ""
     maximum: str = ""
+    #: Para confirm: textos customizados dos botões e modo danger.
+    accept_text: str = ""
+    reject_text: str = ""
+    danger: bool = False
 
     @property
     def title(self) -> str:
