@@ -252,7 +252,7 @@ log "Kirigami + Breeze (Ubuntu 26.04, Qt 6.10.2)"
 LIBDIR="$APP/lib/$TRIPLE"
 mkdir -p "$LIBDIR" "$APP/lib/qml/org/kde"
 for pat in 'libKirigami*.so.6*' 'libKF6*.so.6*' 'libwayland-client.so.0*'; do
-    cp -a "$DEBS"/usr/lib/$TRIPLE/$pat "$LIBDIR/" 2>/dev/null || true
+    cp -a "$DEBS"/usr/lib/$TRIPLE/"$pat" "$LIBDIR/" 2>/dev/null || true
 done
 for modulo in kirigami breeze guiaddons; do
     origem="$DEBS/usr/lib/$TRIPLE/qt6/qml/org/kde/$modulo"
@@ -308,7 +308,7 @@ export QT_LOGGING_RULES="qt.qml.binding*=false"
 # qFatal em libQt6Core e ABORTA — sem fallback e sem chance de recovery
 # (foi o coredump observado numa distro GNOME/Fedora real).
 # Aqui: testa de verdade e usa o primeiro que abrir.
-# Pula o probe de plataforma para `check` (não precisa de GUI).
+# Pula o probe de plataforma para 'check' (não precisa de GUI).
 # O probe cria QGuiApplication que pode abortar (core dumped) em ambiente sem display.
 if [ "\${1:-}" = "check" ]; then
     export RT_PLATFORM_SET=1
@@ -346,7 +346,7 @@ fi
 # coredump do systemd NÃO tem o stderr, que é a parte que diz a causa.
 # O AppImage é montado em squashfs — o mount é SOMENTE LEITURA. Gravar o log
 # ao lado do payload morre com "Sistema de arquivos somente para leitura", e
-# como o AppRun roda com `set -e`, esse redirect derrubava o app ANTES da GUI
+# como o AppRun roda com 'set -e', esse redirect derrubava o app ANTES da GUI
 # existir. Vai para o state dir do usuário, com queda para \$TMPDIR, e se não
 # houver lugar gravável, para /dev/null: melhor sem log que sem aplicativo.
 _rt_log_dir() {
