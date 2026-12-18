@@ -119,7 +119,6 @@ jobs:
         run: |
           chmod +x "$RUNNER_TEMP/out/${{ matrix.out }}"
           # só leitura: valida o runtime embutido; não executa nenhum script
-          "$RUNNER_TEMP/out/${{ matrix.out }}" check examples/all-options.sh
           # apps Lua: prova que o lupa/LuaJIT entrou no bundle
           "$RUNNER_TEMP/out/${{ matrix.out }}" check examples/widgets.lua
           "$RUNNER_TEMP/out/${{ matrix.out }}" check examples/sober.lua

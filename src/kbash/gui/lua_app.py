@@ -31,8 +31,8 @@ from ..core.contratos import require
 from ..lua.app import LuaApp, LuaAppError
 from ..lua.diff import operations
 from ..lua.widgets import Widget
-from .app import KIT, _load_ui, _qt_diagnostics, new_application
-from .bridge import Bridge
+from .app import _qt_diagnostics, load_ui, new_application
+from .desktop import Desktop
 from .ui_qt import QtUi
 
 __all__ = ["LuaBridge", "WidgetModel", "create_lua_engine", "launch_lua"]
@@ -114,8 +114,6 @@ class LuaBridge(QObject):
     outputChanged = Signal()
     progressWinVisibleChanged = Signal()
     progressWinChanged = Signal()
-    logDrawerOpenChanged = Signal()
-    pageChanged = Signal()
     #: da thread do Lua para a da GUI
     _fromLua = Signal(str, "QVariant")
 
@@ -123,8 +121,8 @@ class LuaBridge(QObject):
         super().__init__(parent)
         self.ui = QtUi(self)
         self.ui.promptRequested.connect(self.promptRequested)
-        # portal de arquivos, links, área de transferência e validação: os da GUI de scripts
-        self._desktop = Bridge(None, None, self)
+        # portal de arquivos, links, área de transferência e validação
+        self._desktop = Desktop(self)
         self._desktop.filePicked.connect(self.filePicked)
         self._desktop.notifyRaised.connect(self.notifyRaised)
         self._model = WidgetModel(self)
@@ -258,13 +256,6 @@ class LuaBridge(QObject):
     def copyToClipboard(self, text: str) -> None:
         self._desktop.copyToClipboard(text)
 
-    @Slot(int)
-    def goToPage(self, page: int) -> None:
-        """O cabeçalho reaproveitado pede; um app Lua só tem uma tela."""
-
-    def setGuiKit(self, kit: str) -> None:
-        """``_load_ui`` chama nas duas GUIs; aqui só há o Kirigami."""
-
     def shutdown(self) -> None:
         if self._closed:
             return
@@ -272,7 +263,6 @@ class LuaBridge(QObject):
         self.cancel()
         self._jobs.put(None)
         self._thread.join(timeout=2)
-        self._desktop.shutdown()
 
     # -- propriedades ------------------------------------------------------
     def _get_title(self) -> str:
@@ -299,8 +289,6 @@ class LuaBridge(QObject):
         float, lambda self: self._window["value"], notify=progressWinChanged)
     progressWinMaximum = Property(
         float, lambda self: self._window["maximum"], notify=progressWinChanged)
-    page = Property(int, lambda self: 0, notify=pageChanged)
-    logDrawerOpen = Property(bool, lambda self: False, notify=logDrawerOpenChanged)
 
 
 @require(lambda script: script.suffix.lower() == ".lua", "app Lua")
@@ -308,7 +296,7 @@ def create_lua_engine(script: Path) -> tuple[Any, Any, LuaBridge]:
     """Monta a aplicação e a janela. Usado também nos testes."""
     app, engine = new_application(script.stem)
     bridge = LuaBridge(script.resolve())
-    if not _load_ui(engine, bridge, KIT, "lua.qml"):
+    if not load_ui(engine, bridge, "lua.qml"):
         bridge.shutdown()
         raise RuntimeError("falha ao carregar o QML principal")
     return app, engine, bridge

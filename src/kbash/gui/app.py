@@ -1,26 +1,23 @@
-"""Ponto de entrada da GUI (SPEC.md §10.1).
+"""Base da GUI: aplicação Qt, estilo, tema e carga do QML (só Kirigami).
 
-Carrega o QML e registra o :class:`~kbash.gui.bridge.Bridge` como propriedade
-de contexto. Só existe a implementação Kirigami: sem o módulo
-``org.kde.kirigami`` no sistema, o runtime erra alto com diagnóstico.
+Sem o módulo ``org.kde.kirigami`` no sistema, o runtime erra alto com diagnóstico.
 """
 
 from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from ..core.errors import KbashError
-from ..core.parser import parse_script
 
 __all__ = [
     "KIRIGAMI_VERSION",
     "QML_IMPORT_NAME",
-    "create_engine",
+    "icone_do_bundle",
     "kirigami_available",
-    "launch",
+    "new_application",
     "qml_dir",
 ]
 
@@ -28,7 +25,7 @@ QML_IMPORT_NAME = "kbash"
 #: O Kirigami se importa SEM versão (`import org.kde.kirigami as Kirigami`):
 #: `3.0` não existe nas builds testadas (KF6 6.30 expõe até `2.20`).
 KIRIGAMI_VERSION = ""
-#: Única fachada (SPEC.md §10.1).
+#: Única implementação dos controles.
 KIT = "kirigami"
 
 
@@ -75,6 +72,19 @@ def qml_dir() -> Path:
     return Path(__file__).resolve().parent / "qml"
 
 
+ICONE_RELATIVO_AO_BUNDLE = Path("usr/share/icons/hicolor/scalable/apps/kbash.svg")
+
+
+def icone_do_bundle(environ: Mapping[str, str] | None = None) -> Path | None:
+    """Caminho do ícone SVG embutido no AppImage, ou None fora dele ou sem o arquivo."""
+    env = os.environ if environ is None else environ
+    appdir = env.get("APPDIR", "")
+    if not appdir:
+        return None
+    arquivo = Path(appdir) / ICONE_RELATIVO_AO_BUNDLE
+    return arquivo if arquivo.is_file() else None
+
+
 def kirigami_available(engine: Any = None, version: str = KIRIGAMI_VERSION) -> bool:
     """§10.1 — ``True`` se o módulo ``org.kde.kirigami`` carrega nesta máquina.
 
@@ -119,8 +129,6 @@ def new_application(name: str) -> tuple[Any, Any]:
     app.setApplicationDisplayName("kbash")
     app.setOrganizationName("kbash")
     app.setApplicationVersion("0.1.0")
-    from .library import icone_do_bundle
-
     icone = icone_do_bundle()
     app.setWindowIcon(QIcon(str(icone)) if icone is not None else QIcon.fromTheme("system-software-install"))
     _fonte_base(app)
@@ -135,43 +143,15 @@ def new_application(name: str) -> tuple[Any, Any]:
     return app, engine
 
 
-def create_engine(
-    script_path: Path | None,
-    assets: Path | None = None,
-) -> tuple[Any, Any, list[str]]:
-    """Monta QGuiApplication + QQmlApplicationEngine. Usado também nos testes (§10.1).
-
-    ``script_path=None`` abre a tela inicial (home): o usuário escolhe o script depois.
-    """
-    app, engine = new_application(script_path.stem if script_path is not None else "kbash")
-
-    from ..core.model import placeholder_script
-    from .bridge import Bridge
-
-    script = parse_script(script_path) if script_path is not None else placeholder_script()
-    bridge = Bridge(script, assets)
-    try:
-        roots = _load_ui(engine, bridge, KIT)
-    except Exception as exc:
-        raise RuntimeError(f"falha ao carregar a interface: {exc}") from exc
-    if not roots:
-        raise RuntimeError("falha ao carregar o QML principal")
-    return app, engine, roots
-
-
-def _load_ui(engine: Any, bridge: Any, kit: str, main: str = "main.qml") -> list[Any]:
-    """Aponta os import paths e carrega o ``main.qml``."""
+def load_ui(engine: Any, bridge: Any, main: str) -> list[Any]:
+    """Aponta os import paths, expõe ``bridge`` e ``theme`` e carrega o QML ``main``."""
     from PySide6.QtCore import QUrl
 
-    # qml/<kit>  — as fachadas (módulo kbash)
-    # qml/       — as telas (módulo pages); main.qml as instancia por nome no
-    #              StackLayout, e um módulo só é achado em um import path.
-    engine.addImportPath(str(qml_dir() / kit))
-    engine.addImportPath(str(qml_dir()))
-    theme = _create_theme(engine, kit)
+    # qml/kirigami — os controles (módulo kbash)
+    engine.addImportPath(str(qml_dir() / KIT))
+    theme = _create_theme(engine, KIT)
     engine.rootContext().setContextProperty("theme", theme)
     engine.rootContext().setContextProperty("bridge", bridge)
-    bridge.setGuiKit(kit)
 
     # O context property do Qt guarda só o ponteiro C++: sem um parent, o
     # objeto morre quando o Python libera a referência.
@@ -186,7 +166,7 @@ _THEME_COMPONENTS: list[Any] = []
 
 
 def _create_theme(engine: Any, kit: str) -> Any:
-    """Carrega o Theme.qml da implementação escolhida (§10.1)."""
+    """Carrega o Theme.qml dos controles."""
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
@@ -196,22 +176,6 @@ def _create_theme(engine: Any, kit: str) -> Any:
         raise RuntimeError(f"não foi possível carregar {kit}/kbash/Theme.qml: {component.errorString()}")
     _THEME_COMPONENTS.append(component)
     return theme
-
-
-def launch(script: Path | None = None, assets: Path | None = None) -> int:
-    """Abre a GUI. ``script=None`` abre a tela inicial (home, §10.2.0)."""
-    try:
-        app, engine, _roots = create_engine(Path(script) if script is not None else None, assets)
-    except KbashError as exc:
-        print(exc, file=sys.stderr)
-        return 2
-    except RuntimeError as exc:
-        print(f"erro de interface: {exc}", file=sys.stderr)
-        print(_qt_diagnostics(), file=sys.stderr)
-        return 2
-    bridge = engine.rootContext().contextProperty("bridge")
-    app.aboutToQuit.connect(bridge.shutdown)
-    return int(app.exec())
 
 
 def _qt_diagnostics() -> str:
@@ -226,6 +190,3 @@ def _qt_diagnostics() -> str:
         "(precisa ser o da distro para carregar o Kirigami do sistema)"
     )
 
-
-if __name__ == "__main__":  # pragma: no cover
-    raise SystemExit(launch(Path(sys.argv[1]) if len(sys.argv) > 1 else None))

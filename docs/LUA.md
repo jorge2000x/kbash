@@ -1,4 +1,4 @@
-# Apps Lua (experimental, fora da SPEC.md)
+# Apps Lua
 
 O runtime dá só a tela. Lógica e comandos são Lua (LuaJIT, Lua 5.1) e shell.
 
@@ -48,4 +48,4 @@ Diálogo cancelado devolve `nil` (`confirm`: `false`). `tela()` não pode abrir 
 - cancelar um comando já em execução (`os.execute` só termina sozinho);
 - a saída de comandos não vai para a tela: capture com `io.popen` e use `log`;
 - a tela não é redesenhada no meio de um botão;
-- abrir `.lua` pela tela inicial (use a linha de comando ou um AppImage com o app embutido).
+- abrir `.lua` por seletor de arquivo (use a linha de comando ou um AppImage com o app embutido).

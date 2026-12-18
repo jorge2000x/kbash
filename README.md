@@ -1,20 +1,23 @@
 # kbash
 
-Runtime que executa scripts bash anotados com uma interface gráfica
-(Qt 6 / QML / Kirigami). Um script comum vira um formulário com opções
-tipadas, etapas marcáveis e log ao vivo, sem reescrever a lógica.
+Runtime que dá só a **interface** (Qt 6 / QML / Kirigami). A lógica do app é um
+script **Lua**, e os comandos do sistema são chamados pelo shell dentro dele.
+Você declara a tela (campos, botões, grupos) numa função `tela()` e o runtime
+desenha, valida e redesenha quando o estado muda.
 
-- `docs/USO.md`: como abrir, configurar, executar e ler o resultado de um script.
-- `docs/AUTHORING.md`: como escrever um script `.kbash` do zero (cabeçalho, opções, steps, helpers `rt_*`, root).
-- `docs/PORTAR.md`: guia para transformar um script bash existente.
-- `SPEC.md`: formato das anotações `#@...` e comportamento do runtime.
-- `examples/`: exemplos prontos (`all-options.sh`, `setup-dev.sh`, `sober-optimizer.sh`, `fedora-superpoderoso.kbash`).
+- `docs/LUA.md`: a API completa (widgets, diálogos, estado, shell).
+- `examples/`: `widgets.lua` (todos os widgets), `servico.lua`, `sober.lua`.
 
-Uso rápido:
+Uso:
 
-    kbash check examples/all-options.sh
-    kbash run examples/all-options.sh          # abre a GUI
-    kbash run --headless --yes examples/all-options.sh
-    kbash home                                  # tela inicial com seletor de arquivo
+    kbash examples/widgets.lua            # abre a janela
+    kbash run examples/widgets.lua        # o mesmo
+    kbash check examples/widgets.lua      # só valida (exit 0 ou 2)
 
-Testes: `pytest` (com `dbus-run-session` para os testes de portal).
+O AppImage pode embutir um app (`payload/script.lua`): sem argumentos, abre esse app.
+
+Testes: `pytest` (a GUI roda com `QT_QPA_PLATFORM=offscreen` e exige o Kirigami).
+Portão completo: `tools/verificar.sh`.
+
+> `SPEC.md`, `AGENTS.md` e `INVARIANTS.md` ainda descrevem o antigo formato bash
+> `#@`; a revisão da spec depende de aprovação humana (ver `CLAUDE.md`).

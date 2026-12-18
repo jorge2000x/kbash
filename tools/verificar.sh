@@ -16,12 +16,7 @@ export PYTHONNOUSERSITE=1 QT_QPA_PLATFORM=offscreen
 
 # funções puras que o crosshair analisa (§16.3)
 CROSSHAIR_ALVOS=(
-    kbash.core.planner.resolve
-    kbash.core.parser.parse_text
-    kbash.core.ipc.encode_response
-    kbash.core.ipc.escape_value
-    kbash.core.ipc.unescape_value
-    kbash.core.actions.action_env
+    kbash.lua.diff.operations
 )
 
 echo "== 1/5 ruff (repositório inteiro)"
@@ -30,8 +25,8 @@ echo "== 1/5 ruff (repositório inteiro)"
 echo "== 2/5 pyright (core)"
 "$PY" -m pyright --pythonpath "$(command -v "$PY")"
 
-echo "== 3/5 pytest (core; a GUI exige Kirigami e display)"
-"$PY" -m pytest tests/ -q --ignore=tests/test_gui.py --ignore=tests/test_ui.py --ignore=tests/test_lua_gui.py
+echo "== 3/5 pytest (a GUI exige Kirigami e display)"
+"$PY" -m pytest tests/ -q --ignore=tests/test_lua_gui.py
 
 echo "== 4/5 crosshair (funções puras, tempo limitado por condição)"
 (cd src && "$PY" -m crosshair check "${CROSSHAIR_ALVOS[@]}" \

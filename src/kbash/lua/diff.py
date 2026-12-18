@@ -15,6 +15,10 @@ Operation = tuple[str, int]
 
 @require(lambda old: len(set(old)) == len(old), "chaves antigas únicas")
 @require(lambda new: len(set(new)) == len(new), "chaves novas únicas")
+@ensure(
+    lambda old, new, result: apply_operations(old, new, result) == list(new),
+    "aplicar as operações dá a tela nova",
+)
 def operations(old: Sequence[str], new: Sequence[str]) -> list[Operation]:
     """``("remove"|"insert"|"update", índice)``, na ordem em que devem ser aplicadas."""
     current = list(old)

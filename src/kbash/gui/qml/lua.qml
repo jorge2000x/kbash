@@ -40,6 +40,7 @@ Kirigami.ApplicationWindow {
         }
 
         ColumnLayout {
+            objectName: "tela"
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
             // um botão rodando: nada mais é clicável até ele terminar

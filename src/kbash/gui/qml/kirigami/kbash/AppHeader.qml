@@ -1,10 +1,6 @@
-// Cabeçalho da janela — Kirigami (SPEC.md §10.2).
-//
-// A `Kirigami.ApplicationWindow` só desenha a barra nativa quando o
-// `pageStack` tem páginas; como o conteúdo das telas é um `StackLayout`
-// (o ColumnView do pageStack não assenta numa coluna só sozinho), a barra
-// precisa sair daqui. É um `ToolBar` com `Kirigami.Heading` — sem
-// `anchors.fill` em item de Layout, que é o que truncava o título.
+// Cabeçalho da janela. A `Kirigami.ApplicationWindow` só desenha a barra nativa quando o
+// `pageStack` tem páginas; aqui o conteúdo é uma página só, então a barra é um `ToolBar`
+// com `Kirigami.Heading` (sem `anchors.fill` em item de Layout, que truncava o título).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -38,40 +34,12 @@ ToolBar {
             Layout.alignment: Qt.AlignVCenter
         }
 
-        // Só o nome: a descrição do script já aparece na tela de boas-vindas,
-        // e repeti-la aqui espremia a barra (uma barra KDE tem ícone e título).
+        // Só o nome: a descrição aparece na tela; repeti-la aqui espremia a barra.
         Kirigami.Heading {
             level: 2
             text: root.title
             elide: Text.ElideRight
             Layout.fillWidth: true
-        }
-
-        // botão voltar (fluxo linear): mesmo efeito do item Exibir > Voltar
-        AppButton {
-            // só ícone: o texto vira o nome acessível (leitor de tela) e o tooltip
-            text: qsTr("Voltar")
-            display: AbstractButton.IconOnly
-            iconGlyph: "go-previous"
-            variant: "flat"
-            visible: bridge.page > 0
-            Layout.alignment: Qt.AlignVCenter
-            onClicked: bridge.goToPage(bridge.page - 1)
-            ToolTip.text: qsTr("Voltar (Esc)")
-            ToolTip.visible: hovered
-        }
-
-        // gaveta de log (§10.2.5): abre/fecha sem painel fixo
-        AppButton {
-            text: qsTr("Log da execução")
-            display: AbstractButton.IconOnly
-            iconGlyph: "utilities-log-viewer"
-            visible: bridge.page >= 2  // só há log na execução e no resultado
-            variant: "flat"
-            Layout.alignment: Qt.AlignVCenter
-            onClicked: bridge.logDrawerOpen = !bridge.logDrawerOpen
-            ToolTip.text: qsTr("Log (Ctrl+L)")
-            ToolTip.visible: hovered
         }
     }
 }

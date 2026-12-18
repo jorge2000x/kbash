@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .model import is_valid_date, is_valid_number, is_valid_time
+from .valores import is_valid_date, is_valid_number, is_valid_time
 
 __all__ = ["erro_de_entrada"]
 

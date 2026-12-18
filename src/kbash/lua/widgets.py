@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..core.contratos import require
-from ..core.model import is_valid_number
+from ..core.valores import is_valid_number
 from ..core.validacao import erro_de_entrada
 
 #: nome em Lua → tipo do widget (os tipos de campo são os de ``#@option``, SPEC.md §4.3)

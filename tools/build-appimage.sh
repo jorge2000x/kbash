@@ -20,7 +20,7 @@ SAIDA="${2:?uso: build-appimage.sh <repo> <saida.AppImage>}"
 VENV="${VENV:-/tmp/venv}"
 DEBS="${DEBS:-/tmp/debs/x}"
 # Python de onde sai o binário e a stdlib do AppDir. O padrão é o da máquina Ubuntu;
-# no runner do GitHub o gui-completo.sh passa o do próprio venv (setup-python).
+# no runner do GitHub o workflow passa o do próprio venv (setup-python).
 # Arquitetura do bundle: x86_64 (padrão) ou aarch64. Define o triplet das libs do
 # sistema (Ubuntu) e o ARCH do appimagetool. O ICU pré-compilado é só x86_64.
 ARCH_KBASH="${ARCH_KBASH:-x86_64}"
@@ -42,8 +42,8 @@ ls -d "$SP"/[Pp]y[Ss]ide6*-"$QT_ESPERADO".dist-info >/dev/null 2>&1 || {
     echo "  $VENV/bin/pip install PySide6-Essentials==$QT_ESPERADO" >&2
     exit 1
 }
-# PAYLOAD vazio (PAYLOAD=) gera um bundle sem script: abre a tela inicial (home)
-PAYLOAD="${PAYLOAD-$REPO/examples/sober-optimizer.sh}"
+# App Lua embutido no bundle (payload/script.lua). Sem ele, o AppImage só abre `kbash app.lua`.
+PAYLOAD="${PAYLOAD-$REPO/examples/sober.lua}"
 
 APP="$BUILD/usr"
 log() { printf '\033[36m==>\033[0m %s\n' "$*"; }
@@ -234,7 +234,7 @@ fi
 # 3. Kirigami + Breeze (Ubuntu 26.04 "resolute", Qt 6.10.2)
 # ---------------------------------------------------------------------------
 # Lista de pacotes: tools/breeze-debs.txt. DEBS é a raiz extraída desses .deb
-# (dpkg-deb -x de cada um). Ver docs/BREEZE.md para o diagnóstico.
+# (dpkg-deb -x de cada um).
 #
 # Por que este conjunto (medido, não estimado):
 #  * o estilo QQC2 "Breeze" é o módulo QML org.kde.breeze — o nome do estilo
@@ -276,7 +276,7 @@ find "$BUILD/kbash" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/
 if [ -n "$PAYLOAD" ]; then
     case "$PAYLOAD" in
         *.lua) cp "$PAYLOAD" "$BUILD/payload/script.lua" ;;
-        *)     cp "$PAYLOAD" "$BUILD/payload/script.sh" ;;
+        *) echo "erro: PAYLOAD precisa ser um app .lua ($PAYLOAD)" >&2; exit 1 ;;
     esac
 fi
 
@@ -385,7 +385,7 @@ APPRUN
 chmod +x "$BUILD/AppRun"
 
 # o ícone: SVG do repositório, na raiz do AppDir (o .desktop aponta pra kbash) e
-# no tema hicolor, de onde a janela o lê (gui/library.py: icone_do_bundle)
+# no tema hicolor, de onde a janela o lê (gui/app.py: icone_do_bundle)
 log "ícone"
 ICONE="$REPO/packaging/icons/kbash.svg"
 [ -f "$ICONE" ] || { echo "erro: ícone ausente em $ICONE" >&2; exit 1; }
@@ -398,19 +398,10 @@ Name=kbash
 Exec=AppRun
 Icon=kbash
 Categories=Utility;
-MimeType=application/x-kbash;
-Actions=Escolher;
-
-[Desktop Action Escolher]
-Name=Escolher outro script
-Exec=AppRun home
 DESK
-# tipo MIME da extensão .kbash (o sistema registra ao integrar o AppImage)
-mkdir -p "$APP/share/mime/packages"
-cp "$REPO/packaging/kbash.xml" "$APP/share/mime/packages/kbash.xml"
 
 # ---------------------------------------------------------------------------
-# 5b. Cortes de tamanho (medidos; ver docs/BREEZE.md, seção "Tamanho")
+# 5b. Cortes de tamanho (medidos)
 # ---------------------------------------------------------------------------
 # ICU: se ICU_DATA_SO apontar para um libicudata.so.73 recompilado com dados
 # só de en/pt (tools/build-icu-data.sh), ele substitui o do wheel. Mesmo soname
