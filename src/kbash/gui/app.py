@@ -11,6 +11,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from .. import __version__
+
 
 __all__ = [
     "KIRIGAMI_VERSION",
@@ -128,7 +130,7 @@ def new_application(name: str) -> tuple[Any, Any]:
     app.setApplicationName(name)
     app.setApplicationDisplayName("kbash")
     app.setOrganizationName("kbash")
-    app.setApplicationVersion("0.1.0")
+    app.setApplicationVersion(__version__)
     icone = icone_do_bundle()
     app.setWindowIcon(QIcon(str(icone)) if icone is not None else QIcon.fromTheme("system-software-install"))
     _fonte_base(app)

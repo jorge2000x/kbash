@@ -7,7 +7,7 @@ Python puro: ``core/`` nunca importa Qt.
 from __future__ import annotations
 
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
 __all__ = ["CANCEL_SENTINEL", "Answer", "NoneUi", "Prompt", "Ui"]
@@ -45,7 +45,6 @@ class Answer:
 
     status: Status = "ok"
     value: Any = ""
-    cancelled: bool = field(default=False, compare=False)
 
     @classmethod
     def ok(cls, value: Any) -> Answer:
@@ -53,7 +52,11 @@ class Answer:
 
     @classmethod
     def cancel(cls) -> Answer:
-        return cls(status="cancel", value="", cancelled=True)
+        return cls(status="cancel", value="")
+
+    @property
+    def cancelled(self) -> bool:
+        return self.status == "cancel"
 
     @property
     def accepted(self) -> bool:
