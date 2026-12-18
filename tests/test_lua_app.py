@@ -113,6 +113,17 @@ def test_valor_invalido_mostra_erro(tmp_path, tipo, valor, default_valido):
     assert app._state()["v"] == default_valido
 
 
+def test_valor_invalido_numero_com_default_numerico_nao_altera_estado(tmp_path):
+    """Para input_number com default numérico (não string), valor inválido não altera estado."""
+    app, _ = carrega(tmp_path, 'function tela() return { input_number { "N", bind = "v", default = 5 } } end')
+    widget = app.render()[0]
+    assert widget.error == ""
+    app.set_value(widget.key, "abc")
+    assert app.render()[0].error != ""
+    # O default era número 5; o valor inválido não deve alterar estado.
+    assert app._state()["v"] == 5
+
+
 def test_choices_ordena_inteiros_numericamente(tmp_path):
     """_choices com 10+ opções inteiras ordena numericamente, não lexicograficamente."""
     from kbash.lua.dialogs import _choices

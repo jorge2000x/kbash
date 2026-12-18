@@ -116,6 +116,8 @@ class LuaApp:
             raise LuaAppError(str(exc)) from exc
         finally:
             self._rendering = False
+        # Poda entradas pendentes de widgets que saíram da tela.
+        self._pending = {k: v for k, v in self._pending.items() if k in found}
         self._widgets = found
         return [widget for _table, widget in found.values()]
 
@@ -232,10 +234,28 @@ class LuaApp:
 
     @require(lambda key: isinstance(key, str), "chave do botão")
     def click(self, key: str) -> None:
-        """Roda a função ``run`` do botão."""
+        """Roda a função ``run`` do botão.
+
+        Se o script alterar ``estado.<bind>`` externamente, limpa o pending
+        desse campo para que a mudança do Lua seja visível.
+        """
         entry = self._widgets.get(key)
         if entry is not None and entry[1].type == "button":
+            state_before = dict(self._state()) if lua_type(self._state()) == "table" else {}
             self._call(entry[0]["run"])
+            self._clear_pending_on_state_change(state_before)
+
+    def _clear_pending_on_state_change(self, state_before: dict) -> None:
+        """Limpa pendings whose ``bind`` mudou externamente durante um botão."""
+        state = self._state()
+        if lua_type(state) != "table":
+            return
+        for k in list(self._pending.keys()):
+            table, _widget = self._widgets.get(k, (None, None))
+            if table is not None and table["bind"] is not None:
+                bind = str(table["bind"])
+                if state[bind] != state_before.get(bind):
+                    self._pending.pop(k, None)
 
     def _call(self, function: Any) -> None:
         if function is None:

@@ -8,6 +8,7 @@ from __future__ import annotations
 import datetime
 import math
 import re
+from urllib.parse import urlsplit
 
 __all__ = [
     "LINK_SCHEMES",
@@ -22,10 +23,10 @@ __all__ = [
 #: esquemas aceitos em links (``link_button``).
 LINK_SCHEMES = ("http", "https")
 #: ``date`` vai em ISO (``AAAA-MM-DD``); ``fromisoformat`` sozinho aceita também ``AAAAMMDD``.
-#: Usa ``[0-9]`` (não ``\d``) para rejeitar dígitos Unicode.
-DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
-#: ``time`` vai em ``HH:MM`` (24h). Usa ``[0-9]`` para rejeitar dígitos Unicode.
-TIME_RE = re.compile(r"^[0-9]{2}:[0-9]{2}$")
+#: Usa ``[0-9]`` (não ``\d``) para rejeitar dígitos Unicode e ``\Z`` para não casar ``\n`` final.
+DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
+#: ``time`` vai em ``HH:MM`` (24h). Usa ``[0-9]`` e ``\Z`` pelos mesmos motivos.
+TIME_RE = re.compile(r"^[0-9]{2}:[0-9]{2}\Z")
 
 
 #: inteiro ou decimal com sinal e expoente opcionais, só dígitos ASCII.
@@ -71,23 +72,29 @@ def is_valid_time(value: str) -> bool:
 
 
 def is_allowed_link(url: str) -> bool:
-    """``link`` só abre ``http://`` ou ``https://`` com host válido e sem controles."""
-    from urllib.parse import urlsplit
+    """``link`` só abre ``http://`` ou ``https://`` com host e porta válidos, sem controles."""
+    # Controles C1 (0x7f-0x9f) nunca são whitespace: rejeita ANTES do strip()
+    # para não remover \x85 (NEL) silenciosamente.
+    if any(0x7f <= ord(ch) <= 0x9f for ch in url):
+        return False
     text = url.strip()
     if not text or any(ch.isspace() for ch in text):
         return False
-    # Rejeita caracteres de controle ASCII (0-31) e C1 (0x7f-0x9f).
-    if any(ord(ch) < 32 or 0x7f <= ord(ch) <= 0x9f for ch in text):
+    # Controles ASCII (0-31) restantes após strip(): rejeita.
+    if any(ord(ch) < 32 for ch in text):
         return False
     try:
         parts = urlsplit(text)
+        # Acessar .port valida faixa e formato (levanta ValueError se inválida).
+        _ = parts.port
     except ValueError:
         return False
     return (
         parts.scheme.lower() in LINK_SCHEMES
         and bool(parts.hostname)
-        and not parts.username
-        and not parts.password
+        and parts.username is None
+        and parts.password is None
+        and "@" not in parts.netloc
     )
 
 
