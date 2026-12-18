@@ -56,6 +56,14 @@ jobs:
           PULAR_MUTMUT: "1"  # mutmut fica na job opcional
         run: tools/verificar.sh
 
+      - name: Shellcheck (todos scripts tools/*.sh)
+        run: |
+          if command -v shellcheck >/dev/null 2>&1; then
+            shellcheck tools/*.sh
+          else
+            echo "shellcheck não instalado; pulando"
+          fi
+
       - name: Luacheck (examples Lua)
         run: |
           # Instala luacheck via luarocks se disponível
