@@ -32,7 +32,10 @@ def _check(script: Path) -> int:
     from .lua.check import check_lua
 
     if not script.is_file():
-        print(f"{script}: arquivo não encontrado", file=sys.stdout)
+        print(f"{script}: arquivo não encontrado", file=sys.stderr)
+        return EXIT_INVALID
+    if script.suffix.lower() != ".lua":
+        print(f"{script}: esperado arquivo .lua", file=sys.stderr)
         return EXIT_INVALID
     return check_lua(script, sys.stdout)
 
@@ -40,6 +43,9 @@ def _check(script: Path) -> int:
 def _open(script: Path) -> int:
     if not script.is_file():
         print(f"{script}: arquivo não encontrado", file=sys.stderr)
+        return EXIT_INVALID
+    if script.suffix.lower() != ".lua":
+        print(f"{script}: esperado arquivo .lua", file=sys.stderr)
         return EXIT_INVALID
     try:
         from .gui.lua_app import launch_lua
@@ -59,10 +65,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _is_shortcut_arg(raw: list[str]) -> bool:
+    """``True`` se os argumentos são o atalho `kbash app.lua` (um script, sem flag)."""
+    return (
+        len(raw) == 1
+        and not raw[0].startswith("-")
+        and raw[0] not in _COMMANDS
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     raw = list(argv) if argv is not None else sys.argv[1:]
-    # atalho: `kbash app.lua` é o mesmo que `kbash run app.lua`
-    if raw and not raw[0].startswith("-") and raw[0] not in _COMMANDS:
+    # atalho: `kbash app.lua` é o mesmo que `kbash run app.lua`.
+    if _is_shortcut_arg(raw):
         raw = ["run", *raw]
     parser = build_parser()
     args = parser.parse_args(raw)

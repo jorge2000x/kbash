@@ -54,7 +54,8 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates curl gnupg \
-            software-properties-common binutils file squashfs-tools xz-utils python3
+            software-properties-common binutils file squashfs-tools xz-utils python3 \
+            librsvg2-bin
 
       - name: Python 3.11 (PPA deadsnakes)
         run: |
@@ -71,17 +72,37 @@ jobs:
 
       - name: Pacotes Kirigami/Breeze (Ubuntu 26.04)
         run: |
-          mkdir -p "$RUNNER_TEMP/debs" && cd "$RUNNER_TEMP/debs"
+          # Baixa para o workspace (mapeado para o container)
+          mkdir -p "$GITHUB_WORKSPACE/.debs" && cd "$GITHUB_WORKSPACE/.debs"
           # aarch64: os mesmos pacotes do pool, em ports.ubuntu.com e com sufixo _arm64
           sed -e 's#archive.ubuntu.com/ubuntu/#ports.ubuntu.com/ubuntu-ports/#' \
               -e 's/_amd64\.deb/_arm64.deb/' \
-              "$GITHUB_WORKSPACE/tools/breeze-debs.txt" > "$RUNNER_TEMP/breeze-debs.txt"
+              "$GITHUB_WORKSPACE/tools/breeze-debs.txt" > "$GITHUB_WORKSPACE/.debs/breeze-debs.txt"
           if [ "${{ matrix.arch }}" = x86_64 ]; then
-              cp "$GITHUB_WORKSPACE/tools/breeze-debs.txt" "$RUNNER_TEMP/breeze-debs.txt"
+              cp "$GITHUB_WORKSPACE/tools/breeze-debs.txt" "$GITHUB_WORKSPACE/.debs/breeze-debs.txt"
           fi
-          grep "^https" "$RUNNER_TEMP/breeze-debs.txt" | xargs -n1 -P8 curl -sSfO
-          mkdir -p "$RUNNER_TEMP/debsx"
-          for f in *.deb; do dpkg-deb -x "$f" "$RUNNER_TEMP/debsx"; done
+          grep "^https" "$GITHUB_WORKSPACE/.debs/breeze-debs.txt" | xargs -n1 -P4 curl -sSfLO --retry 3
+          # Verifica que todos os debs foram baixados
+          total=$(grep -c "^https" "$GITHUB_WORKSPACE/.debs/breeze-debs.txt")
+          downloaded=$(ls *.deb 2>/dev/null | wc -l)
+          if [ "$downloaded" -ne "$total" ]; then
+            echo "erro: baixados $downloaded de $total debs" >&2
+            ls -la *.deb >&2 || true
+            exit 1
+          fi
+          mkdir -p "$GITHUB_WORKSPACE/.debsx"
+          for f in *.deb; do dpkg-deb -x "$f" "$GITHUB_WORKSPACE/.debsx"; done
+          # Verifica que libKirigami foi extraído
+          if [ "${{ matrix.arch }}" = x86_64 ]; then
+            TRIPLE=x86_64-linux-gnu
+          else
+            TRIPLE=aarch64-linux-gnu
+          fi
+          if [ ! -f "$GITHUB_WORKSPACE/.debsx/usr/lib/$TRIPLE/libKirigami.so.6" ] && [ ! -f "$GITHUB_WORKSPACE/.debsx/usr/lib/$TRIPLE/libKirigami.so.6.24.0" ]; then
+            echo "erro: libKirigami.so.6 não encontrado após extract" >&2
+            ls -la "$GITHUB_WORKSPACE/.debsx/usr/lib/$TRIPLE/" >&2 || true
+            exit 1
+          fi
 
       - name: appimagetool (extraído, sem FUSE)
         run: |
@@ -95,7 +116,7 @@ jobs:
       - name: Build
         env:
           VENV: ${{ runner.temp }}/venv
-          DEBS: ${{ runner.temp }}/debsx
+          DEBS: ${{ github.workspace }}/.debsx
           ARCH_KBASH: ${{ matrix.arch }}
           BUILD: ${{ runner.temp }}/appdir-${{ matrix.variant }}
           APPIMAGETOOL: ${{ runner.temp }}/squashfs-root/AppRun

@@ -12,7 +12,7 @@ from typing import Any
 
 from PySide6.QtCore import QObject, Signal, Slot
 
-from ..core.ui import CANCEL_SENTINEL, OK_SENTINEL, Answer, Prompt
+from ..core.ui import CANCEL_SENTINEL, Answer, Prompt
 
 __all__ = ["QtUi"]
 
@@ -23,7 +23,7 @@ TIMEOUT = 3600.0
 class QtUi(QObject):
     """Implementa :class:`~kbash.core.ui.Ui` sobre o QML."""
 
-    promptRequested = Signal(str, str, str, str, "QVariant", "QStringList", bool, bool, str, str)
+    promptRequested = Signal("QVariantMap")
     notifyRaised = Signal(str, str)
 
     def __init__(self, parent: QObject | None = None) -> None:
@@ -38,18 +38,21 @@ class QtUi(QObject):
         with self._lock:
             self._pending[prompt.id] = (done, slot)
         try:
-            self.promptRequested.emit(
-                prompt.id,
-                prompt.kind,
-                prompt.text,
-                prompt.label,
-                prompt.default if prompt.default is not None else "",
-                list(prompt.choices),
-                bool(prompt.multi),
-                bool(prompt.secret),
-                prompt.minimum,
-                prompt.maximum,
-            )
+            self.promptRequested.emit({
+                "id": prompt.id,
+                "kind": prompt.kind,
+                "text": prompt.text,
+                "label": prompt.label,
+                "default": prompt.default if prompt.default is not None else "",
+                "choices": list(prompt.choices),
+                "multi": bool(prompt.multi),
+                "secret": bool(prompt.secret),
+                "minimum": prompt.minimum,
+                "maximum": prompt.maximum,
+                "acceptText": prompt.accept_text,
+                "rejectText": prompt.reject_text,
+                "danger": prompt.danger,
+            })
         except RuntimeError:  # objeto já destruído
             self._forget(prompt.id)
             return Answer.cancel()
@@ -100,10 +103,8 @@ def _from_qml(value: Any) -> Any:
 
 def _to_answer(value: Any) -> Answer:
     value = _from_qml(value)
-    if value is CANCEL_SENTINEL or value == CANCEL_SENTINEL:
+    if value is CANCEL_SENTINEL:
         return Answer.cancel()
-    if value is OK_SENTINEL or value == OK_SENTINEL:
-        return Answer.ok(True)
     if isinstance(value, bool):
         return Answer.ok(value)
     if isinstance(value, (list, tuple)):

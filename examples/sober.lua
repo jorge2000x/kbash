@@ -1,7 +1,8 @@
--- Sober Optimizer: examples/sober-optimizer.sh como app de uma tela.
+-- Sober Optimizer: exemplos/sober.lua como app de uma tela.
 app("Sober Optimizer", "Configura o Sober (Roblox): perfis prontos ou ajuste fino")
 
-local CONFIG = os.getenv("HOME") .. "/.var/app/org.vinegarhq.Sober/config/sober/config.json"
+local HOME = os.getenv("HOME") or "~"
+local CONFIG = HOME .. "/.var/app/org.vinegarhq.Sober/config/sober/config.json"
 
 local CABECALHO = [[
 // !!! STOP !!!
@@ -72,6 +73,7 @@ local function fazer_backup()
   local arquivo = io.open(CONFIG)
   if not arquivo then return log("sem config anterior: nada para copiar") end
   arquivo:close()
+  rodar("mkdir -p " .. aspas(estado.pasta_backup))
   local destino = estado.pasta_backup .. "/sober-config.json.backup-" .. os.date("%Y%m%d-%H%M%S")
   rodar("cp -- " .. aspas(CONFIG) .. " " .. aspas(destino))
   log("backup criado em " .. destino)

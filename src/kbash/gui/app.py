@@ -11,6 +11,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from .. import __version__
+
 
 __all__ = [
     "KIRIGAMI_VERSION",
@@ -32,18 +34,33 @@ KIT = "kirigami"
 def _breeze_disponivel() -> bool:
     """O módulo QML org.kde.breeze está num caminho de import? (não carrega nada)."""
     caminhos = [c for c in os.environ.get("QML2_IMPORT_PATH", "").split(os.pathsep) if c]
-    caminhos += ["/usr/lib/x86_64-linux-gnu/qt6/qml", "/usr/lib64/qt6/qml", "/usr/lib/qt6/qml"]
+    # Adiciona caminhos padrão para diferentes arquiteturas
+    caminhos += [
+        "/usr/lib/x86_64-linux-gnu/qt6/qml",
+        "/usr/lib/aarch64-linux-gnu/qt6/qml",
+        "/usr/lib64/qt6/qml",
+        "/usr/lib/qt6/qml",
+    ]
+    # Tenta obter o caminho via QLibraryInfo se PySide6 estiver disponível
+    try:
+        from PySide6.QtCore import QLibraryInfo
+        qml_path = QLibraryInfo.path(QLibraryInfo.LibraryPath.QmlImportsPath)
+        if qml_path:
+            caminhos.append(qml_path)
+    except ImportError:
+        pass
     return any((Path(c) / "org" / "kde" / "breeze" / "qmldir").is_file() for c in caminhos)
 
 
 def _style() -> str:
     """Breeze (org.kde.breeze, o estilo QQC2) para parecer KDE nativo.
 
-    Respeita QT_QUICK_CONTROLS_STYLE se já estiver definido. Sem o módulo
-    Breeze, cai para Basic em vez de deixar o QML quebrar.
+    Respeita QT_QUICK_CONTROLS_STYLE se já estiver definido e não vazio.
+    Sem o módulo Breeze, cai para Basic em vez de deixar o QML quebrar.
     """
-    if "QT_QUICK_CONTROLS_STYLE" in os.environ:
-        return os.environ["QT_QUICK_CONTROLS_STYLE"]
+    style = os.environ.get("QT_QUICK_CONTROLS_STYLE", "")
+    if style:
+        return style
     return "org.kde.breeze" if _breeze_disponivel() else "Basic"
 
 #: Piso da fonte base, em pt. Sem o tema de plataforma do KDE, o Qt cai em
@@ -112,8 +129,14 @@ def kirigami_available(engine: Any = None, version: str = KIRIGAMI_VERSION) -> b
         )
         probe.setData(probe_text.encode("utf-8"), QUrl("qrc:/rt-probe.qml"))
         if probe.isError():
+            import sys as _sys
+            print(f"kirigami probe error: {probe.errorString()}", file=_sys.stderr)
             return False
-        return probe.create() is not None
+        result = probe.create()
+        if result is None:
+            import sys as _sys
+            print(f"kirigami probe create failed: {probe.errorString()}", file=_sys.stderr)
+        return result is not None
     finally:
         del local_engine
 
@@ -128,7 +151,7 @@ def new_application(name: str) -> tuple[Any, Any]:
     app.setApplicationName(name)
     app.setApplicationDisplayName("kbash")
     app.setOrganizationName("kbash")
-    app.setApplicationVersion("0.1.0")
+    app.setApplicationVersion(__version__)
     icone = icone_do_bundle()
     app.setWindowIcon(QIcon(str(icone)) if icone is not None else QIcon.fromTheme("system-software-install"))
     _fonte_base(app)
@@ -137,8 +160,8 @@ def new_application(name: str) -> tuple[Any, Any]:
     # antes de criar a ponte (que já ligaria timer e threads).
     if not kirigami_available(engine):
         raise RuntimeError(
-            "Kirigami indisponível: instale o Kirigami do sistema e use o "
-            "PySide6 da distro. " + _qt_diagnostics()
+            "Kirigami indisponível. Verifique o log acima para o erro real do QML. "
+            + _qt_diagnostics()
         )
     return app, engine
 
@@ -152,21 +175,16 @@ def load_ui(engine: Any, bridge: Any, main: str) -> list[Any]:
     theme = _create_theme(engine, KIT)
     engine.rootContext().setContextProperty("theme", theme)
     engine.rootContext().setContextProperty("bridge", bridge)
-
-    # O context property do Qt guarda só o ponteiro C++: sem um parent, o
-    # objeto morre quando o Python libera a referência.
-    bridge.setParent(engine)
-    theme.setParent(engine)
     engine.load(QUrl.fromLocalFile(str(qml_dir() / main)))
     return engine.rootObjects()
 
 
-#: Mantém vivos os QQmlComponent que criam o Theme (o dono do objeto QML).
-_THEME_COMPONENTS: list[Any] = []
-
-
 def _create_theme(engine: Any, kit: str) -> Any:
-    """Carrega o Theme.qml dos controles."""
+    """Carrega o Theme.qml dos controles.
+
+    Define parent = engine ANTES de retornar, para que o theme não seja
+    coletado pelo GC quando este component (QQmlComponent) sair de escopo.
+    """
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
@@ -174,7 +192,7 @@ def _create_theme(engine: Any, kit: str) -> Any:
     theme = component.create()
     if theme is None:
         raise RuntimeError(f"não foi possível carregar {kit}/kbash/Theme.qml: {component.errorString()}")
-    _THEME_COMPONENTS.append(component)
+    theme.setParent(engine)
     return theme
 
 

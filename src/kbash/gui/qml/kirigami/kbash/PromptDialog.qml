@@ -18,19 +18,53 @@ AppDialog {
     property bool promptSecret: false
     property string promptMin: ""
     property string promptMax: ""
-    property var selected: promptChoices.length > 0 ? promptChoices[0] : ""
+    property string promptAcceptText: ""
+    property string promptRejectText: ""
+    property bool promptDanger: false
+    property var selected: (promptChoices && promptChoices.length > 0) ? promptChoices[0] : ""
     property var selectedList: []
 
     readonly property bool isConfirm: kind === "confirm"
+    readonly property bool isForm: kind === "form"
+    readonly property bool isTextbox: kind === "textbox"
+    readonly property bool defaultYes: promptDefault === true
+
+    // Ícone semântico baseado no tipo
+    iconName: kind === "confirm" ? (promptDanger ? "dialog-warning" : "dialog-question")
+              : kind === "form" ? "dialog-information"
+              : ""
+
+    // Para form: renderiza os campos do formulário
+    Repeater {
+        model: root.isForm ? root.promptChoices : []
+        visible: root.isForm
+
+        delegate: OptionField {
+            required property var modelData
+            optId: modelData.bind
+            type: modelData.kind === "input" ? "string" : modelData.kind
+            label: modelData.label
+            value: root.formValues[modelData.bind] || modelData.default || ""
+            Layout.fillWidth: true
+            onValueChanged: root.formValues[modelData.bind] = value
+        }
+    }
+
+    property var formValues: ({})
+    property var result: []
 
     // erro da resposta number/date/time, na mesma regra do terminal (bridge.validateAnswer)
     property string fieldError: ""
 
     function fieldText(): string {
-        if (kind === "number") return numberField.text
-        if (kind === "date") return dateField.text
-        if (kind === "time") return timeField.text
-        return ""
+        var t = ""
+        if (kind === "number") t = numberField.text
+        else if (kind === "date") t = dateField.text
+        else if (kind === "time") t = timeField.text
+        // Normaliza literais da máscara: "--" → "", ":" → ""
+        if (kind === "date" && t === "--") t = ""
+        if (kind === "time" && t === ":") t = ""
+        return t
     }
 
     // o aceite só fecha o diálogo se a resposta for válida: o terminal recusaria o mesmo valor
@@ -47,11 +81,6 @@ AppDialog {
         if (beforeAccept())
             root.accept()
     }
-    // informativo: fechar (X ou Esc) é ok, não cancel (como o kdialog --textbox, que só tem OK)
-    readonly property bool isTextbox: kind === "textbox"
-    // o Lua manda sim/não como booleano: o botão do meio vira o
-    // "padrão" (destacado), igual ao hint [S/n] do terminal.
-    readonly property bool defaultYes: promptDefault === true
 
     dialogTitle: isConfirm ? qsTr("Confirmação")
         : isTextbox ? (root.promptLabel !== "" ? root.promptLabel : qsTr("Informação"))
@@ -64,22 +93,36 @@ AppDialog {
     refuseText: qsTr("Não")
     acceptVisible: true
     rejectVisible: !isTextbox
-    acceptText: isConfirm ? qsTr("Sim") : isTextbox ? qsTr("OK") : qsTr("Confirmar")
-    rejectText: qsTr("Cancelar")
-    acceptVariant: !isConfirm || defaultYes ? "primary" : "default"
+
+    // Textos customizados para confirm (sobrescreve os defaults do AppDialog)
+    acceptText: isConfirm
+        ? (promptAcceptText !== "" ? promptAcceptText : (defaultYes ? qsTr("Sim") : qsTr("Não")))
+        : isTextbox ? qsTr("OK") : qsTr("Confirmar")
+    rejectText: isConfirm && promptRejectText !== "" ? promptRejectText : qsTr("Cancelar")
+    acceptVariant: isConfirm && promptDanger ? "danger" : (!isConfirm || defaultYes ? "primary" : "default")
     refuseVariant: defaultYes ? "default" : "primary"
+
     // sem fechamento por Esc/clique fora: só os botões respondem, senão o
     // script fica preso esperando. O textbox é informativo: Esc fecha.
     closePolicy: isTextbox ? Popup.CloseOnEscape : Popup.NoAutoClose
     onRejected: bridge.cancelPrompt(requestId)
     // O "x" do cabeçalho do Kirigami.Dialog fecha sem passar por `rejected`.
     // Sem isto o script ficava esperando resposta até o timeout de 1 h.
+    // Flag para evitar resposta dupla quando onAccepted chama root.close().
+    property bool _answered: false
+
     // Respondendo duas vezes não faz mal: o provedor já não tem a pendência.
     // No textbox, fechar é responder vazio (nunca cancel).
-    onClosed: isTextbox ? bridge.answer(requestId, "") : bridge.cancelPrompt(requestId)
+    onClosed: {
+        if (_answered) return
+        _answered = true
+        isTextbox ? bridge.answer(requestId, "") : bridge.cancelPrompt(requestId)
+    }
     onRefused: {
+        if (_answered) return
+        _answered = true
         // Responder "não" NÃO é cancelar: o script recebe status "ok" com o
-        // valor "no" (core/ipc.py) e segue o seu caminho normal.
+        // valor "no" e segue o seu caminho normal.
         bridge.answer(requestId, false)
     }
 
@@ -149,12 +192,13 @@ AppDialog {
             text: qsTr("Procurar…")
             variant: "flat"
             // portal XDG: preenche o campo, sem aceitar sozinho
-            onClicked: bridge.pickOpenFile("prompt:" + requestId, root.promptLabel, false)
+            onClicked: bridge.pickOpenFile("prompt:" + requestId, root.promptLabel, false, "", "")
         }
     }
 
     Connections {
         target: bridge
+        enabled: root.visible && root.kind === "file"
         function onFilePicked(token, paths) {
             if (token !== "prompt:" + requestId || paths.length === 0)
                 return
@@ -184,7 +228,6 @@ AppDialog {
             font.family: "monospace"
             font.pointSize: Kirigami.Theme.defaultFont.pointSize
             color: theme.text
-            width: parent.width
             text: root.promptText
         }
     }
@@ -225,6 +268,17 @@ AppDialog {
     }
 
     onOpened: {
+        // Limpa erro e texto de prompts anteriores (binding não reavalia
+        // quando promptDefault é o mesmo valor). Atribui só ao campo do kind atual.
+        _answered = false
+        fieldError = ""
+        var def = (promptDefault !== undefined && promptDefault !== null) ? String(promptDefault) : ""
+        if (kind === "input") inputField.text = def
+        else if (kind === "number") numberField.text = def
+        else if (kind === "date") dateField.text = def
+        else if (kind === "time") timeField.text = def
+        else if (kind === "file") fileField.text = def
+        else if (kind === "text") textArea.text = def
         if (kind === "choice") {
             if (promptMulti) {
                 selectedList = Array.isArray(promptDefault) ? promptDefault.slice() : []
@@ -248,16 +302,25 @@ AppDialog {
     }
 
     onAccepted: {
+        _answered = true
         if (kind === "confirm")
             bridge.answer(requestId, true)
+        else if (kind === "form") {
+            var values = []
+            for (var i = 0; i < root.promptChoices.length; i++) {
+                var bind = root.promptChoices[i].bind
+                values.push(root.formValues[bind] || "")
+            }
+            bridge.answer(requestId, values)
+        }
         else if (kind === "choice")
             bridge.answer(requestId, promptMulti ? selectedList : selected)
         else if (kind === "number")
-            bridge.answer(requestId, numberField.text)
+            bridge.answer(requestId, root.fieldText())
         else if (kind === "date")
-            bridge.answer(requestId, dateField.text)
+            bridge.answer(requestId, root.fieldText())
         else if (kind === "time")
-            bridge.answer(requestId, timeField.text)
+            bridge.answer(requestId, root.fieldText())
         else if (kind === "file")
             bridge.answer(requestId, fileField.text)
         else if (kind === "text")

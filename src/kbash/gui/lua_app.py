@@ -41,14 +41,27 @@ __all__ = ["LuaBridge", "WidgetModel", "create_lua_engine", "launch_lua"]
 OUTPUT_LINES = 500
 
 _ROLES = ("key", "type", "label", "value", "choices", "minimum", "maximum", "step",
-          "help", "filters", "multiple", "url", "error")
+          "help", "filters", "multiple", "url", "error", "tone", "title", "entries",
+          "variant", "icon", "tooltip", "enabled", "confirm", "readonly", "placeholder",
+          "style", "mode", "tabs", "columns", "rows", "steps_list", "source", "indeterminate",
+          "items", "collapsed", "details", "action_text")
 
 Index = QModelIndex | QPersistentModelIndex
 
 
 def _role_value(widget: Widget, name: str) -> Any:
     value = getattr(widget, name)
-    return list(value) if isinstance(value, tuple) else value
+    if isinstance(value, tuple):
+        return [_role_value_item(v) for v in value]
+    return value
+
+
+def _role_value_item(value: Any) -> Any:
+    if isinstance(value, tuple):
+        return [_role_value_item(v) for v in value]
+    if isinstance(value, list):
+        return [_role_value_item(v) for v in value]
+    return value
 
 
 class WidgetModel(QAbstractListModel):
@@ -105,7 +118,7 @@ class WidgetModel(QAbstractListModel):
 class LuaBridge(QObject):
     """Objeto ``bridge`` do ``lua.qml``."""
 
-    promptRequested = Signal(str, str, str, str, "QVariant", "QStringList", bool, bool, str, str)
+    promptRequested = Signal("QVariantMap")
     notifyRaised = Signal(str, str)
     filePicked = Signal(str, "QStringList")
     infoChanged = Signal()
@@ -114,18 +127,23 @@ class LuaBridge(QObject):
     outputChanged = Signal()
     progressWinVisibleChanged = Signal()
     progressWinChanged = Signal()
+    sectionsChanged = Signal()
     #: da thread do Lua para a da GUI
     _fromLua = Signal(str, "QVariant")
 
     def __init__(self, script: Path, parent: QObject | None = None) -> None:
         super().__init__(parent)
+        self._script = script
         self.ui = QtUi(self)
         self.ui.promptRequested.connect(self.promptRequested)
+        self.ui.notifyRaised.connect(self.notifyRaised)
         # portal de arquivos, links, área de transferência e validação
         self._desktop = Desktop(self)
         self._desktop.filePicked.connect(self.filePicked)
         self._desktop.notifyRaised.connect(self.notifyRaised)
         self._model = WidgetModel(self)
+        self._footer_model = WidgetModel(self)
+        self._sections: list[dict[str, Any]] = []
         self._info = {"title": script.stem, "description": ""}
         self._busy = False
         self._error = ""
@@ -136,8 +154,14 @@ class LuaBridge(QObject):
         self._app = LuaApp(self.ui, self._emit)
         self._jobs: queue.Queue[Callable[[], None] | None] = queue.Queue()
         self._thread = threading.Thread(target=self._work, name="kbash-lua", daemon=True)
+        # A thread NÃO é iniciada aqui — só após o QML carregar com sucesso
+        # (ver create_lua_engine). Se o QML falhar, a thread não acessa
+        # objetos destruídos.
+
+    def start(self) -> None:
+        """Inicia a thread de trabalho. Chamado após load_ui bem-sucedido."""
         self._thread.start()
-        self._submit(lambda: self._app.load(script), busy=True)
+        self._submit(lambda: self._app.load(self._script), busy=True)
 
     # -- thread do Lua ---------------------------------------------------
     def _emit(self, kind: str, data: Any) -> None:
@@ -155,15 +179,70 @@ class LuaBridge(QObject):
             error = str(exc)
         self._app.resume()
         screen = None
+        sections_data = None
         try:
             if not self._closed:
                 screen = self._app.render()
+                sections_data = self._build_sections_data()
         except LuaAppError as exc:
             error = error or str(exc)
         self._emit("done", {
             "screen": screen, "error": error,
             "title": self._app.title, "description": self._app.description,
+            "sections": sections_data,
         })
+
+    def _build_sections_data(self) -> list[dict[str, Any]]:
+        """Constrói dados das sections (chamado na thread Lua)."""
+        result = []
+        for section in self._app.sections():
+            group = section["group"]
+            widgets = section["widgets"]
+            result.append({
+                "groupLabel": group.label if group else "",
+                "groupKey": group.key if group else "",
+                "widgets": [
+                    {
+                        "key": w.key,
+                        "type": w.type,
+                        "label": w.label,
+                        "value": w.value,
+                        "choices": list(w.choices),
+                        "minimum": w.minimum,
+                        "maximum": w.maximum,
+                        "step": w.step,
+                        "help": w.help,
+                        "filters": list(w.filters),
+                        "multiple": w.multiple,
+                        "url": w.url,
+                        "error": w.error,
+                        "tone": w.tone,
+                        "title": w.title,
+                        "entries": [list(e) for e in w.entries],
+                        "variant": w.variant,
+                        "icon": w.icon,
+                        "tooltip": w.tooltip,
+                        "enabled": w.enabled,
+                        "confirm": w.confirm,
+                        "readonly": w.readonly,
+                        "placeholder": w.placeholder,
+                        "style": w.style,
+                        "mode": w.mode,
+                        "tabs": [[t[0], list(t[1])] for t in w.tabs],
+                        "columns": list(w.columns),
+                        "rows": [list(r) for r in w.rows],
+                        "steps_list": list(w.steps_list),
+                        "source": w.source,
+                        "indeterminate": w.indeterminate,
+                        "items": [[i[0], i[1]] for i in w.items],
+                        "collapsed": w.collapsed,
+                        "details": w.details,
+                        "action_text": w.action_text,
+                    }
+                    for w in widgets
+                ],
+            })
+        return result
 
     def _submit(self, job: Callable[[], None], *, busy: bool) -> None:
         if busy:
@@ -176,19 +255,27 @@ class LuaBridge(QObject):
         if kind == "done":
             self._on_done(data)
         elif kind == "log":
-            self._output = [*self._output, data["text"]][-OUTPUT_LINES:]
+            from datetime import datetime
+            timestamp = datetime.now().strftime("%H:%M:%S")
+            self._output = [*self._output, f"[{timestamp}] {data['text']}"][-OUTPUT_LINES:]
             self.outputChanged.emit()
         elif kind == "notify":
             self.notifyRaised.emit(data["text"], data["level"])
         elif kind == "progress":
             self._on_progress(data)
+        elif kind == "flush":
+            # Flush é emitido da thread Lua; o re-render acontece no próximo _run_job
+            # (via _on_done). Não chamamos self._app.render() aqui (thread safety).
+            pass
 
     def _on_progress(self, data: dict[str, Any]) -> None:
         visible = data["op"] != "done"
         changed = visible != self._window["visible"]
         if visible:
-            self._window.update(value=data["value"], maximum=data["maximum"],
-                                text=data["text"] or self._window["text"])
+            # No "start", o texto é sempre sobrescrito (mesmo que vazio) —
+            # evita vazar o texto da operação anterior.
+            text = data["text"] if data["op"] == "start" else (data["text"] or self._window["text"])
+            self._window.update(value=data["value"], maximum=data["maximum"], text=text)
         self._window["visible"] = visible
         if changed:
             self.progressWinVisibleChanged.emit()
@@ -197,6 +284,10 @@ class LuaBridge(QObject):
     def _on_done(self, data: dict[str, Any]) -> None:
         if data["screen"] is not None:
             self._model.replace(data["screen"])
+            self._footer_model.replace(self._app.footer_widgets())
+        if data.get("sections") is not None:
+            self._sections = data["sections"]
+            self.sectionsChanged.emit()
         self._info = {"title": data["title"], "description": data["description"]}
         self.infoChanged.emit()
         self._error = data["error"]
@@ -244,9 +335,9 @@ class LuaBridge(QObject):
     def pickFolder(self, token: str, title: str) -> None:
         self._desktop.pickFolder(token, title)
 
-    @Slot(str, str, bool)
-    def pickOpenFile(self, token: str, title: str, multiple: bool) -> None:
-        self._desktop.pickOpenFile(token, title, multiple)
+    @Slot(str, str, bool, str, str)
+    def pickOpenFile(self, token: str, title: str, multiple: bool, mode: str, filters: str) -> None:
+        self._desktop.pickOpenFile(token, title, multiple, mode, filters)
 
     @Slot(str, result=bool)
     def openLink(self, url: str) -> bool:
@@ -255,6 +346,11 @@ class LuaBridge(QObject):
     @Slot(str)
     def copyToClipboard(self, text: str) -> None:
         self._desktop.copyToClipboard(text)
+
+    @Slot()
+    def clearOutput(self) -> None:
+        self._output = []
+        self.outputChanged.emit()
 
     def shutdown(self) -> None:
         if self._closed:
@@ -274,11 +370,43 @@ class LuaBridge(QObject):
     def _get_widgets(self) -> QObject:
         return self._model
 
+    def _get_footer_widgets(self) -> QObject:
+        return self._footer_model
+
+    def _get_sections(self) -> list[dict[str, Any]]:
+        return self._sections
+
+    def _get_app_icon(self) -> str:
+        return self._app._app_icon or "application-x-executable"
+
+    def _get_app_width(self) -> int:
+        return self._app._app_width or 720
+
+    def _get_app_height(self) -> int:
+        return self._app._app_height or 700
+
+    def _get_app_menu(self) -> list[list[str]]:
+        return [[label, action] for label, action in self._app._app_menu]
+
+    @Slot(str)
+    def menuAction(self, action_id: str) -> None:
+        """Executa uma ação do menu (enfileira na thread Lua)."""
+        self._submit(lambda: self._app.run_menu_action(action_id), busy=True)
+
     scriptName = Property(str, _get_title, notify=infoChanged)
     scriptDescription = Property(str, _get_description, notify=infoChanged)
-    scriptIcon = Property(str, lambda self: "application-x-executable", constant=True)
-    scriptIconFile = Property(str, lambda self: "", constant=True)
+    scriptIcon = Property(str, _get_app_icon, notify=infoChanged)
+    def _get_icon_file(self) -> str:
+        icon = self._app._app_icon
+        return icon if icon and icon.startswith("/") else ""
+
+    scriptIconFile = Property(str, _get_icon_file, notify=infoChanged)
+    appWidth = Property(int, _get_app_width, notify=infoChanged)
+    appHeight = Property(int, _get_app_height, notify=infoChanged)
+    appMenu = Property("QVariantList", _get_app_menu, notify=infoChanged)
+    sections = Property("QVariantList", _get_sections, notify=sectionsChanged)
     widgets = Property(QObject, _get_widgets, constant=True)
+    footerWidgets = Property(QObject, _get_footer_widgets, constant=True)
     busy = Property(bool, lambda self: self._busy, notify=busyChanged)
     errorText = Property(str, lambda self: self._error, notify=errorChanged)
     output = Property(str, lambda self: "\n".join(self._output), notify=outputChanged)
@@ -291,14 +419,15 @@ class LuaBridge(QObject):
         float, lambda self: self._window["maximum"], notify=progressWinChanged)
 
 
-@require(lambda script: script.suffix.lower() == ".lua", "app Lua")
 def create_lua_engine(script: Path) -> tuple[Any, Any, LuaBridge]:
     """Monta a aplicação e a janela. Usado também nos testes."""
+    if script.suffix.lower() != ".lua":
+        raise LuaAppError(f"app Lua esperado (.lua), recebido: {script.name}")
     app, engine = new_application(script.stem)
     bridge = LuaBridge(script.resolve())
     if not load_ui(engine, bridge, "lua.qml"):
-        bridge.shutdown()
         raise RuntimeError("falha ao carregar o QML principal")
+    bridge.start()
     return app, engine, bridge
 
 

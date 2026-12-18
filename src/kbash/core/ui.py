@@ -7,14 +7,13 @@ Python puro: ``core/`` nunca importa Qt.
 from __future__ import annotations
 
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
-__all__ = ["CANCEL_SENTINEL", "OK_SENTINEL", "Answer", "NoneUi", "Prompt", "Ui"]
+__all__ = ["CANCEL_SENTINEL", "Answer", "NoneUi", "Prompt", "Ui"]
 
-#: Sentinelas para o QML responder "cancelado" sem ambiguidade com texto.
+#: Sentinela para o QML responder "cancelado" sem ambiguidade com texto.
 CANCEL_SENTINEL = object()
-OK_SENTINEL = object()
 
 Status = Literal["ok", "cancel"]
 
@@ -24,7 +23,7 @@ class Prompt:
     """Uma pergunta para o usuário (espelha ``PromptRequest``)."""
 
     id: str
-    kind: Literal["confirm", "input", "choice", "number", "date", "time", "file", "text", "textbox"]
+    kind: Literal["confirm", "input", "choice", "number", "date", "time", "file", "text", "textbox", "form"]
     text: str = ""
     label: str = ""
     secret: bool = False
@@ -34,6 +33,10 @@ class Prompt:
     #: faixa de `number` (`""` = sem limite).
     minimum: str = ""
     maximum: str = ""
+    #: Para confirm: textos customizados dos botões e modo danger.
+    accept_text: str = ""
+    reject_text: str = ""
+    danger: bool = False
 
     @property
     def title(self) -> str:
@@ -46,7 +49,6 @@ class Answer:
 
     status: Status = "ok"
     value: Any = ""
-    cancelled: bool = field(default=False, compare=False)
 
     @classmethod
     def ok(cls, value: Any) -> Answer:
@@ -54,7 +56,11 @@ class Answer:
 
     @classmethod
     def cancel(cls) -> Answer:
-        return cls(status="cancel", value="", cancelled=True)
+        return cls(status="cancel", value="")
+
+    @property
+    def cancelled(self) -> bool:
+        return self.status == "cancel"
 
     @property
     def accepted(self) -> bool:

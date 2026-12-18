@@ -16,6 +16,7 @@ inexistente" — por isso o rastreio é obrigatório e o build roda a checagem d
 GUI depois da poda.
 """
 import ast
+import shutil
 import sys
 from pathlib import Path
 
@@ -61,9 +62,19 @@ def main() -> int:
     dry = "--dry-run" in sys.argv
     trace = None
     if "--trace" in sys.argv:
-        trace = Path(sys.argv[sys.argv.index("--trace") + 1])
+        idx = sys.argv.index("--trace")
+        if idx + 1 >= len(sys.argv):
+            print("erro: --trace requer um argumento (arquivo)", file=sys.stderr)
+            return 2
+        trace = Path(sys.argv[idx + 1])
 
-    std = app / "usr/lib/python3.11"
+    # Detecta a versão do Python no AppDir (ex.: usr/lib/python3.11)
+    lib_dir = app / "usr/lib"
+    py_dirs = [d for d in lib_dir.iterdir() if d.is_dir() and d.name.startswith("python3.")]
+    if not py_dirs:
+        print(f"erro: não encontrado diretório python3.* em {lib_dir}", file=sys.stderr)
+        return 2
+    std = py_dirs[0]
     site = std / "site-packages"
     dyn = std / "lib-dynload"
 
@@ -99,14 +110,11 @@ def main() -> int:
         nome = e.name[:-3] if e.name.endswith(".py") else e.name
         if nome in alcancados or e.name.startswith("__pycache__"):
             continue
-        if e.name == "__pycache__":
-            pass
         tam = sum(f.stat().st_size for f in e.rglob("*") if f.is_file()) if e.is_dir() else e.stat().st_size
         removidos.append(e.name)
         bytes_rem += tam
         if not dry:
             if e.is_dir():
-                import shutil
                 shutil.rmtree(e)
             else:
                 e.unlink()

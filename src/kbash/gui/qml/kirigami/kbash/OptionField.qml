@@ -1,10 +1,10 @@
-// Campo de opção por tipo — Kirigami.
-// Entradas via QtQuick.Controls com o estilo Breeze; senha via
-// `Kirigami.PasswordField`, que é o campo nativo e tem o botão de mostrar.
+// Campo de opção por tipo — usa Kirigami.FormData para o FormLayout pai.
+// Cada tipo de campo é instanciado só quando necessário via Loader.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import kbash
 
 ColumnLayout {
     id: root
@@ -17,307 +17,165 @@ ColumnLayout {
     property bool required
     property string error
     property string help
-    // faixa e passo (number/slider), globs (file)
     property string minimum: ""
     property string maximum: ""
     property string step: ""
     property var filters
-    // validação de texto e file múltiplo
     property string pattern: ""
     property string minlen: ""
     property string maxlen: ""
     property bool multiple: false
-    // endereço do tipo `link` (o runtime só abre http/https)
     property string url: ""
+    property bool enabled: true
+    property bool readonly: false
+    property string placeholder: ""
+    property string style: ""
+    property string mode: ""
 
-    // `paragraph` e `link` só exibem; não têm valor nem linha OPT_*
     readonly property bool isDisplay: root.type === "paragraph" || root.type === "link"
+
+    // Kirigami.FormData para o FormLayout pai
+    Kirigami.FormData.label: root.label
+    Kirigami.FormData.isSection: root.type === "group"
 
     spacing: Kirigami.Units.smallSpacing
     Layout.fillWidth: true
 
-    // O valor do modelo entra no campo na criação e quando muda com o campo
-    // sem foco. Com binding direto em `text`, cada tecla chamaria setOption, o
-    // modelo devolveria `value` de volta e o campo apagaria o que está sendo
-    // digitado — na senha, que o modelo sempre devolve vazio, apagava sempre.
-    function syncField(field) {
-        if (!field.activeFocus)
-            field.text = root.value === undefined || root.value === null ? "" : root.value
-    }
-
-    // Slider: como no combo, a interação quebra o binding de
-    // `value`; fora do arrasto o modelo manda.
-    function syncSlider(slider) {
-        if (!slider.pressed) {
-            var at = root.value === undefined || root.value === null || root.value === ""
-                ? slider.from : Number(root.value)
-            slider.value = at
-        }
-    }
-
-    // ComboBox: a interação do usuário quebra o binding de
-    // `currentIndex`, e mudança externa do modelo ficava sem
-    // refletir (o campo mostrava uma opção que não é o valor).
-    // Enquanto o popup está aberto a escolha é do usuário; fora
-    // dele o modelo manda. Valor vazio = nada selecionado:
-    // `indexOf` devolve -1, mas o ComboBox normaliza -1 para 0,
-    // então a ausência de valor tem que ser explícita.
-    function syncCombo(combo) {
-        if (combo.popupVisible)
-            return
-        if (root.value === undefined || root.value === null || root.value === "")
-            combo.currentIndex = -1
-        else
-            combo.currentIndex = root.choices ? root.choices.indexOf(root.value) : -1
-    }
-
-    RowLayout {
+    // Campo principal — o FormLayout pai cuida do rótulo via FormData.label
+    Loader {
+        id: fieldLoader
         Layout.fillWidth: true
-        spacing: Kirigami.Units.smallSpacing
-        visible: !root.isDisplay
+        enabled: root.enabled
+        sourceComponent: {
+            if (root.type === "slider") return sliderComp
+            if (root.type === "bool") return boolComp
+            if (root.type === "choice") return choiceComp
+            if (root.type === "multi") return multiComp
+            if (root.type === "paragraph") return paragraphComp
+            if (root.type === "link") return linkComp
+            return textComp
+        }
 
-        Label {
-            text: root.label + (root.required ? " *" : "")
-            elide: Text.ElideRight
-            Layout.fillWidth: true
-            // o rótulo é o nome do campo para o leitor de tela
-            Accessible.name: root.label
+        Component {
+            id: textComp
+            FieldText {
+                fieldType: root.type
+                fieldValue: root.value
+                fieldPattern: root.pattern
+                fieldMinlen: root.minlen
+                fieldMaxlen: root.maxlen
+                fieldSecret: root.type === "password"
+                fieldMultiline: root.type === "text"
+                fieldReadonly: root.readonly
+                fieldMode: root.mode
+                showBrowseButton: root.type === "path" || root.type === "file"
+                fieldMinimum: root.minimum
+                fieldMaximum: root.maximum
+                fieldStep: root.step
+                fieldPlaceholder: root.placeholder !== "" ? root.placeholder
+                                : root.type === "date" ? qsTr("AAAA-MM-DD")
+                                : root.type === "time" ? qsTr("HH:MM")
+                                : root.type === "file" ? qsTr("Caminho do arquivo")
+                                : ""
+                onTextEdited: function(text) { bridge.setOption(root.optId, text) }
+                onBrowseRequested: {
+                    if (root.type === "file")
+                        var filtersStr = ""
+                        if (root.filters && root.filters.length > 0)
+                            filtersStr = root.filters.join(";")
+                        bridge.pickOpenFile(root.optId, qsTr("Escolher arquivo"), root.multiple, root.mode, filtersStr)
+                    else
+                        bridge.pickFolder(root.optId, qsTr("Escolher pasta"))
+                }
+            }
+        }
+
+        Component {
+            id: sliderComp
+            FieldSlider {
+                fieldValue: root.value
+                fieldMinimum: root.minimum
+                fieldMaximum: root.maximum
+                fieldStep: root.step
+                onValueChanged: function(v) { bridge.setOption(root.optId, v) }
+            }
+        }
+
+        Component {
+            id: boolComp
+            FieldBool {
+                fieldValue: root.value
+                onToggledValue: function(v) { bridge.setOption(root.optId, v ? "1" : "0") }
+            }
+        }
+
+        Component {
+            id: choiceComp
+            FieldChoice {
+                fieldChoices: root.choices
+                fieldValue: root.value
+                fieldStyle: root.style
+                onChoiceSelected: function(v) { bridge.setOption(root.optId, v) }
+            }
+        }
+
+        Component {
+            id: multiComp
+            FieldMulti {
+                fieldChoices: root.choices
+                fieldValue: root.value
+                fieldStyle: root.style
+                onSelectionChanged: function(v) { bridge.setOption(root.optId, v) }
+            }
+        }
+
+        Component {
+            id: paragraphComp
+            Label {
+                text: root.label
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+        }
+
+        Component {
+            id: linkComp
+            Label {
+                text: root.label
+                color: Kirigami.Theme.linkColor
+                font.underline: true
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                focusPolicy: Qt.StrongFocus
+                Accessible.role: Accessible.Link
+                Accessible.name: root.label
+                Accessible.onPressAction: bridge.openLink(root.url)
+                Keys.onReturnPressed: bridge.openLink(root.url)
+                Keys.onSpacePressed: bridge.openLink(root.url)
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: bridge.openLink(root.url)
+                }
+            }
         }
     }
 
-    // Um campo para string/path/file/number e um para senha (o
-    // `Kirigami.PasswordField`, que é o nativo e tem o botão de
-    // mostrar). O `visible` do pai esconde o que não serve, então
-    // foco e teclado nunca caem no campo errado. `number` valida
-    // na digitação (o planner é a autoridade, no Executar).
-    DoubleValidator {
-        id: numberValidator
-        locale: "C"
-        notation: DoubleValidator.StandardNotation
-    }
-
-    // Validador de pattern: Python `re` é superconjunto do JS
-    // RegExp; o que o JS não compila valida só no planner
-    // (autoridade final, no Executar).
-    RegularExpressionValidator {
-        id: patternValidator
-        Component.onCompleted: applyPattern()
-        function applyPattern() {
-            if (root.pattern === "")
-                return
-            try {
-                regularExpression = new RegExp("^(?:" + root.pattern + ")$")
-            } catch (e) { /* planner valida; GUI ignora */ }
-        }
-    }
-    Connections {
-        target: root
-        function onPatternChanged() { patternValidator.applyPattern() }
-    }
-
-    AppTextField {
-        id: textField
-        visible: root.type === "string" || root.type === "path"
-              || root.type === "file" || root.type === "number"
-        validator: root.type === "number" ? numberValidator
-                 : (root.pattern !== "" ? patternValidator : null)
-        maximumLength: root.maxlen !== "" ? Number(root.maxlen) : 32767
-        onTextEdited: bridge.setOption(root.optId, text)
-        Component.onCompleted: root.syncField(textField)
-        Connections {
-            target: root
-            // id explícito: dentro do handler, `text` não resolve para o
-            // campo e a sincronia silenciosamente não acontecia
-            function onValueChanged() { root.syncField(textField) }
-        }
-    }
-
-    AppTextField {
-        id: dateField
-        visible: root.type === "date"
-        placeholderText: qsTr("AAAA-MM-DD")
-        inputMask: "0000-00-00"
-        onTextEdited: bridge.setOption(root.optId, text)
-        Component.onCompleted: root.syncField(dateField)
-        Connections {
-            target: root
-            function onValueChanged() { root.syncField(dateField) }
-        }
-    }
-
-    AppTextField {
-        id: timeField
-        visible: root.type === "time"
-        placeholderText: qsTr("HH:MM")
-        inputMask: "00:00"
-        onTextEdited: bridge.setOption(root.optId, text)
-        Component.onCompleted: root.syncField(timeField)
-        Connections {
-            target: root
-            function onValueChanged() { root.syncField(timeField) }
-        }
-    }
-
-    AppTextArea {
-        id: textArea
-        visible: root.type === "text"
-        Layout.fillWidth: true
-        Layout.preferredHeight: 120
-        // sem maximumLength na área: o planner barra no Executar
-        onTextChanged: if (textArea.activeFocus) bridge.setOption(root.optId, text)
-        Component.onCompleted: root.syncField(textArea)
-        Connections {
-            target: root
-            function onValueChanged() { root.syncField(textArea) }
-        }
-    }
-
-    Kirigami.PasswordField {
-        id: passwordField
-        visible: root.type === "password"
-        validator: root.pattern !== "" ? patternValidator : null
-        maximumLength: root.maxlen !== "" ? Number(root.maxlen) : 32767
-        onTextEdited: bridge.setOption(root.optId, text)
-        Component.onCompleted: root.syncField(passwordField)
-        Connections {
-            target: root
-            function onValueChanged() { root.syncField(passwordField) }
-        }
-    }
-
-    AppButton {
-        visible: root.type === "path" || root.type === "file"
-        text: qsTr("Procurar…")
-        variant: "default"
-        Layout.alignment: Qt.AlignLeft
-        // seleção pelo portal XDG: o diálogo nativo abre
-        // fora do processo; o resultado volta em filePicked
-        onClicked: {
-            if (root.type === "file")
-                bridge.pickOpenFile(root.optId, qsTr("Escolher arquivo"), root.multiple)
-            else
-                bridge.pickFolder(root.optId, qsTr("Escolher pasta"))
-        }
-    }
-
+    // Reply do file picker — só ativo para campos de arquivo/pasta
     Connections {
         target: bridge
+        enabled: root.type === "file" || root.type === "path"
         function onFilePicked(token, paths) {
             if (token !== root.optId || paths.length === 0)
                 return
             if (root.type === "path" || !root.multiple)
                 bridge.setOption(root.optId, paths[0])
             else
-                bridge.setOption(root.optId, paths.join(","))
+                bridge.setOption(root.optId, paths.join("\n"))
         }
     }
 
-    RowLayout {
-        visible: root.type === "slider"
-        Layout.fillWidth: true
-        spacing: Kirigami.Units.smallSpacing
-
-        AppSlider {
-            id: sliderField
-            Layout.fillWidth: true
-            from: root.minimum !== "" ? Number(root.minimum) : 0
-            to: root.maximum !== "" ? Number(root.maximum) : 100
-            stepSize: root.step !== "" ? Number(root.step) : 1
-            onMoved: bridge.setOption(root.optId, String(value))
-            Component.onCompleted: root.syncSlider(sliderField)
-            Connections {
-                target: root
-                function onValueChanged() { root.syncSlider(sliderField) }
-            }
-        }
-        Label {
-            text: String(Math.round(sliderField.value * 100) / 100)
-            font.pixelSize: theme.smallFont
-            opacity: 0.7
-            Layout.minimumWidth: 48
-            horizontalAlignment: Text.AlignRight
-        }
-    }
-
-    AppSwitch {
-        visible: root.type === "bool"
-        checked: root.value === "1"
-        onToggled: bridge.setOption(root.optId, checked ? "1" : "0")
-    }
-
-    AppComboBox {
-        id: comboField
-        visible: root.type === "choice"
-        model: root.choices
-        // `indexOf` devolve -1 para valor vazio, mas o
-        // ComboBox normaliza -1 para 0 ao medir: só a
-        // atribuição imperativa segura o -1 depois que
-        // tudo está montado (ver syncCombo).
-        currentIndex: root.value === undefined || root.value === null || root.value === ""
-            ? -1
-            : (root.choices ? root.choices.indexOf(root.value) : -1)
-        Component.onCompleted: root.syncCombo(comboField)
-        Connections {
-            target: root
-            function onValueChanged() { root.syncCombo(comboField) }
-        }
-        // o modelo só entra depois do `Component.onCompleted`:
-        // reavalia a sincronia quando ele fica pronto.
-        onModelChanged: root.syncCombo(comboField)
-        onCountChanged: root.syncCombo(comboField)
-        // parâmetro formal (Qt 6 não injeta `index` sozinho no handler)
-        onActivated: function (idx) { bridge.setOption(root.optId, root.choices[idx]) }
-    }
-
-    Flow {
-        visible: root.type === "multi"
-        Layout.fillWidth: true
-        spacing: Kirigami.Units.smallSpacing
-        Repeater {
-            model: root.choices
-            delegate: AppCheckBox {
-                text: modelData
-                checked: root.value !== undefined && root.value !== null && root.value !== ""
-                       && String(root.value).split(",").indexOf(modelData) >= 0
-                onToggled: {
-                    var current = root.value ? String(root.value).split(",").filter(function (x) { return x !== ""; }) : []
-                    var at = current.indexOf(modelData)
-                    if (at >= 0) current.splice(at, 1); else current.push(modelData)
-                    bridge.setOption(root.optId, current.join(","))
-                }
-            }
-        }
-    }
-
-    // type=paragraph: texto só para leitura, na largura do formulário
-    Label {
-        visible: root.type === "paragraph"
-        text: root.label
-        wrapMode: Text.WordWrap
-        Layout.fillWidth: true
-    }
-
-    // type=link: texto com aparência de link (sublinhado, cor do tema) que
-    // abre o endereço declarado no script
-    Label {
-        id: linkLabel
-        visible: root.type === "link"
-        text: root.label
-        color: Kirigami.Theme.linkColor
-        font.underline: true
-        Layout.fillWidth: true
-        wrapMode: Text.WordWrap
-        Accessible.role: Accessible.Link
-        Accessible.name: root.label
-        Accessible.onPressAction: bridge.openLink(root.url)
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: bridge.openLink(root.url)
-        }
-    }
-
-    // ajuda do campo: abaixo do controle, sempre visível (não em placeholder)
+    // --- Ajuda ---
     Label {
         text: root.help
         visible: text !== "" && !root.isDisplay
@@ -327,8 +185,7 @@ ColumnLayout {
         Layout.fillWidth: true
     }
 
-    // erro do campo: uma linha vermelha discreta. `InlineMessage` aqui
-    // ocupava a largura toda com um ícone grande e empurrava o formulário.
+    // --- Erro ---
     Label {
         Layout.fillWidth: true
         visible: root.error !== ""

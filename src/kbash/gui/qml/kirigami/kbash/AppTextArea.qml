@@ -1,13 +1,10 @@
-// Fachada de área de texto — desenho próprio sobre tipos básicos.
-// O TextArea do Breeze quebra nesta build: o MobileTextActionsToolBar
-// interno só aceita QQuickTextInput como target e cospe TypeError até
-// com TextArea puro. ScrollView + TextEdit + placeholder, sem delegate
-// de estilo (mesmo motivo do AppProgressBar).
+// Fachada de área de texto — FocusScope com TextEdit interno.
+// FocusScope propaga activeFocus corretamente para o TextEdit interno.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-Item {
+FocusScope {
     id: root
 
     property alias text: edit.text
@@ -18,9 +15,7 @@ Item {
 
     implicitWidth: 200
     implicitHeight: 120
-
-    // foco vai para o campo de verdade, não para a moldura
-    onActiveFocusChanged: if (activeFocus) edit.forceActiveFocus()
+    focus: true
 
     Rectangle {
         anchors.fill: parent
@@ -45,6 +40,9 @@ Item {
             wrapMode: TextEdit.WordWrap
             selectByMouse: true
             color: theme.text
+            activeFocusOnTab: true
+            Accessible.role: Accessible.EditableText
+            Accessible.name: placeholderText !== "" ? placeholderText : qsTr("Texto")
         }
     }
 
@@ -56,5 +54,6 @@ Item {
         opacity: 0.5
         wrapMode: TextEdit.WordWrap
         verticalAlignment: Text.AlignTop
+        Accessible.ignored: true
     }
 }

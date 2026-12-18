@@ -1,22 +1,30 @@
 // Fachada de botão — Kirigami.
-// Button nativo, sem background/contentItem próprios: quem pinta é o
-// estilo Breeze (primary = highlighted, flat = flat).
-// variant: "default" | "primary" | "danger" | "flat"
+// Button nativo: quem pinta é o estilo Breeze (ícone + texto).
+// variant: "default" | "primary" | "danger" | "flat".
 import QtQuick
 import QtQuick.Controls
+import org.kde.kirigami as Kirigami
 
 Button {
     id: control
 
     property string variant: "default"
     property string iconGlyph: ""
+    property string tooltipText: ""
 
-    // O Breeze não tem um papel "destrutivo" (sem background/contentItem
-    // próprios, quem pinta é o estilo), então "danger" reusa o destaque de
-    // "primary": é o que o run traz de atenção. O rótulo é que diz o que é.
     highlighted: variant === "primary" || variant === "danger"
     flat: variant === "flat"
     focusPolicy: Qt.StrongFocus
 
     icon.name: control.iconGlyph
+
+    // Para "danger", ajusta a paleta em vez de substituir contentItem
+    palette {
+        buttonText: control.variant === "danger" ? Kirigami.Theme.negativeTextColor
+                    : control.palette.buttonText
+    }
+
+    // Tooltip
+    ToolTip.visible: hovered && control.tooltipText !== ""
+    ToolTip.text: control.tooltipText
 }

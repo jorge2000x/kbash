@@ -100,14 +100,41 @@ def test_bind_inicializa_e_atualiza_com_o_tipo_certo(tmp_path):
     assert [w.value for w in app.render()[1:4]] == ["1", "7", "x,y"]
 
 
-@pytest.mark.parametrize(("tipo", "valor"), [
-    ("input_number", "abc"), ("input_date", "2026-13-01"), ("input_time", "25:00")])
-def test_valor_invalido_mostra_erro(tmp_path, tipo, valor):
-    app, _ = carrega(tmp_path, f'function tela() return {{ {tipo} {{ "c", bind = "v" }} }} end')
+@pytest.mark.parametrize(("tipo", "valor", "default_valido"), [
+    ("input_number", "abc", "5"), ("input_date", "2026-13-01", "2026-01-01"),
+    ("input_time", "25:00", "12:00")])
+def test_valor_invalido_mostra_erro(tmp_path, tipo, valor, default_valido):
+    script = f'function tela() return {{ {tipo} {{ "c", bind = "v", default = "{default_valido}" }} }} end'
+    app, _ = carrega(tmp_path, script)
     widget = app.render()[0]
     assert widget.error == ""
     app.set_value(widget.key, valor)
     assert app.render()[0].error != ""
+    # O valor inválido NÃO deve chegar ao estado (invariante do SPEC.md §3).
+    assert app._state()["v"] == default_valido
+
+
+def test_valor_invalido_numero_com_default_numerico_nao_altera_estado(tmp_path):
+    """Para input_number com default numérico (não string), valor inválido não altera estado."""
+    app, _ = carrega(tmp_path, 'function tela() return { input_number { "N", bind = "v", default = 5 } } end')
+    widget = app.render()[0]
+    assert widget.error == ""
+    app.set_value(widget.key, "abc")
+    assert app.render()[0].error != ""
+    # O default era número 5; o valor inválido não deve alterar estado.
+    assert app._state()["v"] == 5
+
+
+def test_choices_ordena_inteiros_numericamente(tmp_path):
+    """_choices com 10+ opções inteiras ordena numericamente, não lexicograficamente."""
+    from kbash.lua.dialogs import _choices
+    app, _ = carrega(tmp_path, "function tela() return {} end")
+    # Simula uma tabela Lua com chaves 1..12
+    tbl = app._runtime.table()
+    for i in range(1, 13):
+        tbl[i] = f"op{i}"
+    result = _choices(tbl)
+    assert list(result) == [f"op{i}" for i in range(1, 13)]
 
 
 def test_botao_roda_e_a_tela_reflete(tmp_path):
@@ -212,6 +239,37 @@ def test_exemplos_carregam_e_desenham(nome):
     app = LuaApp(FakeUi(), lambda kind, data: None)
     app.load(RAIZ / "examples" / nome)
     assert app.render()
+
+
+def test_ciclo_em_tabela_lua_detectado(tmp_path):
+    """Tabela autorreferente em tela() lança LuaAppError (depth limit)."""
+    app, _ = carrega(tmp_path, """
+        function tela()
+          local t = {}
+          t[1] = t  -- autorreferência
+          return t
+        end
+    """)
+    with pytest.raises(LuaAppError, match="profundidade"):
+        app.render()
+
+
+def test_bind_vazio_lanca_erro(tmp_path):
+    """Campo com bind = '' ou bind só espaços lança LuaAppError."""
+    app, _ = carrega(tmp_path, 'function tela() return { input { "Nome", bind = "" } } end')
+    with pytest.raises(LuaAppError, match="bind"):
+        app.render()
+
+
+def test_slider_invalido_mostra_erro_e_nao_altera_estado(tmp_path):
+    """Slider com valor inválido não altera estado."""
+    script = 'function tela() return { slider { "V", bind = "v", min = 0, max = 100, default = 50 } } end'
+    app, _ = carrega(tmp_path, script)
+    widget = app.render()[0]
+    assert widget.error == ""
+    app.set_value(widget.key, "abc")
+    assert app.render()[0].error != ""
+    assert app._state()["v"] == 50
 
 
 chaves = st.lists(st.text(alphabet="abcdef", min_size=1, max_size=2), unique=True, max_size=12)

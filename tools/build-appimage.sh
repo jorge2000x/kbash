@@ -89,6 +89,7 @@ prune_dir() {
         done
     done
 }
+# shellcheck disable=SC2086 # word splitting intentional (lista de nomes)
 prune_dir "$APP/lib/python3.11" $REMOVER_STDLIB
 
 # ---------------------------------------------------------------------------
@@ -226,7 +227,9 @@ if [ -d "$PL" ]; then
     # aborta em vez de cair para render por software.
     for d in sqldrivers tls wayland-graphics-integration-server \
              platforminputcontexts qtwebenginecore; do
-        rm -rf "$PL/$d" 2>/dev/null || true
+        if [ -n "$PL" ]; then
+            rm -rf "${PL:?}/$d" 2>/dev/null || true
+        fi
     done
 fi
 
@@ -252,8 +255,17 @@ log "Kirigami + Breeze (Ubuntu 26.04, Qt 6.10.2)"
 LIBDIR="$APP/lib/$TRIPLE"
 mkdir -p "$LIBDIR" "$APP/lib/qml/org/kde"
 for pat in 'libKirigami*.so.6*' 'libKF6*.so.6*' 'libwayland-client.so.0*'; do
-    cp -a "$DEBS"/usr/lib/$TRIPLE/$pat "$LIBDIR/" 2>/dev/null || true
+    cp -a "$DEBS"/usr/lib/$TRIPLE/"$pat" "$LIBDIR/" || {
+        echo "erro: não foi possível copiar $pat de $DEBS/usr/lib/$TRIPLE/" >&2
+        exit 1
+    }
 done
+# Verifica que libKirigami foi copiado
+[ -f "$LIBDIR/libKirigami.so.6" ] || [ -f "$LIBDIR/libKirigami.so.6.24.0" ] || {
+    echo "erro: libKirigami.so.6 não encontrado em $LIBDIR após cópia" >&2
+    ls -la "$LIBDIR/" >&2
+    exit 1
+}
 for modulo in kirigami breeze guiaddons; do
     origem="$DEBS/usr/lib/$TRIPLE/qt6/qml/org/kde/$modulo"
     [ -d "$origem" ] || { echo "erro: módulo QML org.kde.$modulo ausente em \$DEBS" >&2; exit 1; }
@@ -308,6 +320,13 @@ export QT_LOGGING_RULES="qt.qml.binding*=false"
 # qFatal em libQt6Core e ABORTA — sem fallback e sem chance de recovery
 # (foi o coredump observado numa distro GNOME/Fedora real).
 # Aqui: testa de verdade e usa o primeiro que abrir.
+# Pula o probe de plataforma para 'check' (não precisa de GUI).
+# O probe cria QGuiApplication que pode abortar (core dumped) em ambiente sem display.
+if [ "\${1:-}" = "check" ]; then
+    export RT_PLATFORM_SET=1
+    export QT_QPA_PLATFORM=offscreen
+fi
+
 if [ -z "\${RT_PLATFORM_SET:-}" ]; then
     _probe() {
         "\$APPDIR/usr/bin/python3" -c '
@@ -339,7 +358,7 @@ fi
 # coredump do systemd NÃO tem o stderr, que é a parte que diz a causa.
 # O AppImage é montado em squashfs — o mount é SOMENTE LEITURA. Gravar o log
 # ao lado do payload morre com "Sistema de arquivos somente para leitura", e
-# como o AppRun roda com `set -e`, esse redirect derrubava o app ANTES da GUI
+# como o AppRun roda com 'set -e', esse redirect derrubava o app ANTES da GUI
 # existir. Vai para o state dir do usuário, com queda para \$TMPDIR, e se não
 # houver lugar gravável, para /dev/null: melhor sem log que sem aplicativo.
 _rt_log_dir() {
@@ -356,13 +375,17 @@ _rt_log_dir() {
     done
     echo /dev/null
 }
-RT_LOG="\$(_rt_log_dir)/kbash.err.log"
-[ -w "\$(dirname "\$RT_LOG")" ] || RT_LOG=/dev/null
+RT_LOG_DIR="\$(_rt_log_dir)"
+if [ "\$RT_LOG_DIR" = "/dev/null" ]; then
+    RT_LOG=/dev/null
+else
+    RT_LOG="\$RT_LOG_DIR/kbash.err.log"
+    [ -w "\$(dirname "\$RT_LOG")" ] || RT_LOG=/dev/null
+fi
 # só a última execução interessa: trunca a cada start
 if [ "\$RT_LOG" != /dev/null ]; then : >"\$RT_LOG"; fi
 _run() {
     "\$APPDIR/usr/bin/python3" -m kbash "\$@" 2>>"\$RT_LOG" || return \$?
-    return 0
     return \$?
 }
 
@@ -377,20 +400,34 @@ if [ "\$_rc" = 134 ] && [ -z "\${RT_SOFTWARE_RETRY:-}" ]; then
     export LIBGL_ALWAYS_SOFTWARE=1
     export RT_SOFTWARE_RETRY=1
     _run "\$@"; _rc=\$?
-    [ "\$_rc" = 134 ] && echo "sobrevive ao retry em software; o log tem o qFatal original." >&2
+    [ "\$_rc" = 134 ] && echo "ainda abortou após retry em software; o log tem o qFatal original." >&2
 fi
 
 exit \$_rc
 APPRUN
 chmod +x "$BUILD/AppRun"
 
-# o ícone: SVG do repositório, na raiz do AppDir (o .desktop aponta pra kbash) e
-# no tema hicolor, de onde a janela o lê (gui/app.py: icone_do_bundle)
+# o ícone: SVG do repositório, no tema hicolor (de onde a janela o lê:
+# gui/app.py: icone_do_bundle) e PNG 256x256 na raiz do AppDir (o appimagetool
+# precisa de um PNG com o nome do Icon=kbash do .desktop para crear o .DirIcon).
 log "ícone"
 ICONE="$REPO/packaging/icons/kbash.svg"
 [ -f "$ICONE" ] || { echo "erro: ícone ausente em $ICONE" >&2; exit 1; }
-install -Dm644 "$ICONE" "$BUILD/kbash.svg"
 install -Dm644 "$ICONE" "$APP/share/icons/hicolor/scalable/apps/kbash.svg"
+# Converte SVG → PNG 256x256 para a raiz do AppDir (requisito do appimagetool).
+if command -v rsvg-convert >/dev/null 2>&1; then
+    rsvg-convert -w 256 -h 256 "$ICONE" -o "$BUILD/kbash.png"
+elif command -v inkscape >/dev/null 2>&1; then
+    inkscape "$ICONE" --export-type=png --export-filename="$BUILD/kbash.png" \
+        --export-width=256 --export-height=256
+elif command -v convert >/dev/null 2>&1; then
+    convert -background none -resize 256x256 "$ICONE" "$BUILD/kbash.png"
+else
+    echo "erro: nenhuma ferramenta de conversão SVG→PNG encontrada" >&2
+    echo "  instale librsvg2-bin (rsvg-convert), inkscape ou imagemagick" >&2
+    exit 1
+fi
+[ -f "$BUILD/kbash.png" ] || { echo "erro: falha ao converter ícone para PNG" >&2; exit 1; }
 cat > "$BUILD/kbash.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
@@ -434,7 +471,7 @@ find "$APP/lib/python3.11" -name '__pycache__' -type d -prune -exec rm -rf {} + 
 log "strip nos binários"
 find "$APP" -name '*.so*' -type f -exec strip --strip-unneeded {} + 2>/dev/null || true
 strip --strip-unneeded "$APP/bin/python3" 2>/dev/null || true
-strip --strip-unneeded "$LIBDIR"/libKirigami*.so.6.* 2>/dev/null || true
+# NÃO strip libKirigami — pode corromper o symlink/ABI
 
 log "tamanho do AppDir"
 du -sh "$BUILD"

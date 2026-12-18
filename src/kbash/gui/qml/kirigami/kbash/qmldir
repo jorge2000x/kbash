@@ -12,7 +12,6 @@ InlineMessage 1.0 InlineMessage.qml
 AppTextField 1.0 AppTextField.qml
 AppSwitch 1.0 AppSwitch.qml
 AppCheckBox 1.0 AppCheckBox.qml
-AppComboBox 1.0 AppComboBox.qml
 AppProgressBar 1.0 AppProgressBar.qml
 AppRadioButton 1.0 AppRadioButton.qml
 AppSlider 1.0 AppSlider.qml
@@ -20,3 +19,23 @@ AppTextArea 1.0 AppTextArea.qml
 OutputPanel 1.0 OutputPanel.qml
 AppScrollView 1.0 AppScrollView.qml
 ProgressWinDialog 1.0 ProgressWinDialog.qml
+AppAlert 1.0 AppAlert.qml
+AppStatus 1.0 AppStatus.qml
+AppSummary 1.0 AppSummary.qml
+AppCode 1.0 AppCode.qml
+AppTabs 1.0 AppTabs.qml
+AppTable 1.0 AppTable.qml
+AppSteps 1.0 AppSteps.qml
+AppDivider 1.0 AppDivider.qml
+AppImage 1.0 AppImage.qml
+AppProgress 1.0 AppProgress.qml
+AppList 1.0 AppList.qml
+AppSection 1.0 AppSection.qml
+AppStatusPage 1.0 AppStatusPage.qml
+
+# Componentes de campo (internos, usados pelo OptionField)
+FieldText 1.0 FieldText.qml
+FieldChoice 1.0 FieldChoice.qml
+FieldMulti 1.0 FieldMulti.qml
+FieldBool 1.0 FieldBool.qml
+FieldSlider 1.0 FieldSlider.qml

@@ -10,6 +10,7 @@ Kirigami.Dialog {
 
     property string dialogTitle: qsTr("Confirmar")
     property string message: ""
+    property string iconName: ""
     default property alias content: bodyColumn.data
     property alias acceptText: acceptButton.text
     property alias rejectText: rejectButton.text
@@ -34,6 +35,16 @@ Kirigami.Dialog {
     // O QML não distingue "recusar" de "rejeitar": quem responde é o Signal.
     signal refused()
 
+    // Enter confirma, Esc cancela (exceto quando explicitamente bloqueado)
+    Keys.onReturnPressed: {
+        if (root.acceptVisible && root.defaultButton)
+            root.defaultButton.clicked()
+    }
+    Keys.onEscapePressed: {
+        if (root.rejectVisible)
+            root.reject()
+    }
+
     title: root.dialogTitle
     modal: true
     // o padding padrão do Kirigami.Dialog é 0: sem isto o
@@ -50,19 +61,30 @@ Kirigami.Dialog {
     // compilação ("Cannot assign to non-existent property") e a janela
     // inteira deixava de carregar. As margens do diálogo vêm do padding
     // próprio do Kirigami.Dialog.
-    contentItem: ColumnLayout {
-        spacing: Kirigami.Units.smallSpacing
+    contentItem: RowLayout {
+        spacing: Kirigami.Units.largeSpacing
 
-        Label {
-            text: root.message
-            wrapMode: Text.WordWrap
-            visible: text !== ""
-            Layout.fillWidth: true
+        AppIcon {
+            visible: root.iconName !== ""
+            name: root.iconName
+            Layout.alignment: Qt.AlignTop
         }
+
         ColumnLayout {
-            id: bodyColumn
             spacing: Kirigami.Units.smallSpacing
             Layout.fillWidth: true
+
+            Label {
+                text: root.message
+                wrapMode: Text.WordWrap
+                visible: text !== ""
+                Layout.fillWidth: true
+            }
+            ColumnLayout {
+                id: bodyColumn
+                spacing: Kirigami.Units.smallSpacing
+                Layout.fillWidth: true
+            }
         }
     }
 
