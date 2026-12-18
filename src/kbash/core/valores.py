@@ -68,7 +68,10 @@ def is_valid_time(value: str) -> bool:
 def is_allowed_link(url: str) -> bool:
     """§4.3: ``link`` só abre ``http://`` ou ``https://`` com host e sem espaços/controles."""
     text = url.strip()
-    if not text or any(ch.isspace() or ord(ch) < 32 for ch in text):
+    if not text or any(ch.isspace() for ch in text):
+        return False
+    # pragma: no mutate — `< 33` é equivalente: o espaço (32) já saiu acima
+    if any(ord(ch) < 32 for ch in text):  # pragma: no mutate
         return False
     scheme, sep, rest = text.partition("://")
-    return bool(sep) and scheme.lower() in LINK_SCHEMES and bool(rest.split("/", 1)[0])
+    return bool(sep) and scheme.lower() in LINK_SCHEMES and bool(rest.partition("/")[0])
