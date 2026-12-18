@@ -80,7 +80,10 @@ ColumnLayout {
                 onTextEdited: function(text) { bridge.setOption(root.optId, text) }
                 onBrowseRequested: {
                     if (root.type === "file")
-                        bridge.pickOpenFile(root.optId, qsTr("Escolher arquivo"), root.multiple, root.mode)
+                        var filtersStr = ""
+                        if (root.filters && root.filters.length > 0)
+                            filtersStr = root.filters.join(";")
+                        bridge.pickOpenFile(root.optId, qsTr("Escolher arquivo"), root.multiple, root.mode, filtersStr)
                     else
                         bridge.pickFolder(root.optId, qsTr("Escolher pasta"))
                 }

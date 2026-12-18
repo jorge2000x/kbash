@@ -70,14 +70,24 @@ class Desktop(QObject):
     def pickFolder(self, token: str, title: str) -> None:
         self._open(token, title, {"directory": True})
 
-    @Slot(str, str, bool, str)
-    def pickOpenFile(self, token: str, title: str, multiple: bool, mode: str = "") -> None:
-        # sem filtro: o QtDBus não expressa o ``a(sa(su))`` do portal a partir de Python
+    @Slot(str, str, bool, str, str)
+    def pickOpenFile(self, token: str, title: str, multiple: bool, mode: str = "", filters: str = "") -> None:
         options: dict[str, object] = {"multiple": bool(multiple)}
         if mode == "save":
             options["directory"] = False
         elif mode == "folder":
             options["directory"] = True
+        # Filters: formato "Nome|*.ext;*.outro" — converte para o portal
+        if filters:
+            filter_list = []
+            for f in filters.split(";"):
+                if "|" in f:
+                    name, patterns = f.split("|", 1)
+                    pats = [(0, p.strip()) for p in patterns.split(";") if p.strip()]
+                    if pats:
+                        filter_list.append((name.strip(), pats))
+            if filter_list:
+                options["filters"] = filter_list
         self._open(token, title, options)
 
     def _open(self, token: str, title: str, options: dict[str, object]) -> None:

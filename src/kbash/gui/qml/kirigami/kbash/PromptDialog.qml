@@ -192,7 +192,7 @@ AppDialog {
             text: qsTr("Procurar…")
             variant: "flat"
             // portal XDG: preenche o campo, sem aceitar sozinho
-            onClicked: bridge.pickOpenFile("prompt:" + requestId, root.promptLabel, false, "")
+            onClicked: bridge.pickOpenFile("prompt:" + requestId, root.promptLabel, false, "", "")
         }
     }
 

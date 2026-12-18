@@ -332,9 +332,9 @@ class LuaBridge(QObject):
     def pickFolder(self, token: str, title: str) -> None:
         self._desktop.pickFolder(token, title)
 
-    @Slot(str, str, bool, str)
-    def pickOpenFile(self, token: str, title: str, multiple: bool, mode: str) -> None:
-        self._desktop.pickOpenFile(token, title, multiple, mode)
+    @Slot(str, str, bool, str, str)
+    def pickOpenFile(self, token: str, title: str, multiple: bool, mode: str, filters: str) -> None:
+        self._desktop.pickOpenFile(token, title, multiple, mode, filters)
 
     @Slot(str, result=bool)
     def openLink(self, url: str) -> bool:
