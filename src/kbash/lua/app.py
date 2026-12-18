@@ -134,21 +134,18 @@ class LuaApp:
             if widget.type != "paragraph" or widget.label:
                 found[widget.key] = (item, widget)
             if widget.type == "group":
-                self._walk_children(item, found)
+                self._walk_children(item, widget.key, found)
 
-    def _walk_children(self, group: Any, found: dict[str, tuple[Any, Widget]]) -> None:
+    def _walk_children(self, group: Any, group_key: str, found: dict[str, tuple[Any, Widget]]) -> None:
+        from dataclasses import replace
         # Marca o group como "first" (abre o card)
-        group_key = None
-        for key, (table, _widget) in found.items():
-            if table is group:
-                group_key = key
-                break
-        if group_key is not None:
-            from dataclasses import replace
-            table, widget = found[group_key]
-            found[group_key] = (table, replace(widget, card_position="first"))
+        table, widget = found[group_key]
+        found[group_key] = (table, replace(widget, card_position="first"))
+        child_keys = self._collect_child_keys(group, found)
+        self._mark_child_positions(child_keys, found)
 
-        # Coleta as keys dos filhos antes de processá-los
+    def _collect_child_keys(self, group: Any, found: dict[str, tuple[Any, Widget]]) -> list[str]:
+        """Processa os filhos do group e devolve as keys dos widgets criados."""
         child_keys: list[str] = []
         for index in _indexes(group):
             child = group[index]
@@ -157,8 +154,10 @@ class LuaApp:
                 self._walk(child, found)
                 after = set(found.keys())
                 child_keys.extend(after - before)
+        return child_keys
 
-        # Marca as posições dos filhos: último é "last", demais "middle"
+    def _mark_child_positions(self, child_keys: list[str], found: dict[str, tuple[Any, Widget]]) -> None:
+        """Marca ``last`` no último filho, ``middle`` nos demais."""
         from dataclasses import replace
         for i, key in enumerate(child_keys):
             is_last = i == len(child_keys) - 1

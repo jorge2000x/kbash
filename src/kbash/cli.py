@@ -59,17 +59,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _is_shortcut_arg(raw: list[str]) -> bool:
+    """``True`` se os argumentos são o atalho `kbash app.lua` (um script, sem flag)."""
+    return (
+        len(raw) == 1
+        and not raw[0].startswith("-")
+        and raw[0] not in _COMMANDS
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     raw = list(argv) if argv is not None else sys.argv[1:]
     # atalho: `kbash app.lua` é o mesmo que `kbash run app.lua`.
-    # Só aplica se há exatamente um argumento não-flag (um script).
-    # Senão, `kbash a.lua b.lua` viraria `run a.lua b.lua` e o argparse erra.
-    if (
-        raw
-        and not raw[0].startswith("-")
-        and raw[0] not in _COMMANDS
-        and len(raw) == 1
-    ):
+    if _is_shortcut_arg(raw):
         raw = ["run", *raw]
     parser = build_parser()
     args = parser.parse_args(raw)

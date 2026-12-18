@@ -9,6 +9,15 @@ from pathlib import Path
 
 __all__ = ["hide_user_site"]
 
+#: Pacotes que conflitam: o PySide6 do pip não carrega o Qt/Kirigami do sistema.
+_CONFLICTING = ("PySide6", "shiboken6")
+
+
+def _has_conflicting_package(path: str) -> bool:
+    """``True`` se o diretório contém PySide6 ou shiboken6 (pacotes do pip)."""
+    p = Path(path)
+    return any((p / pkg).exists() or (p / pkg.lower()).exists() for pkg in _CONFLICTING)
+
 
 def hide_user_site() -> bool:
     """Remove do `sys.path` só os pacotes do pip que conflitam com os da distro.
@@ -27,17 +36,12 @@ def hide_user_site() -> bool:
         user_base = os.path.realpath(site.getuserbase())
     except (AttributeError, OSError):
         return False
-    # Pacotes que conflitam: o PySide6 do pip não carrega o Qt/Kirigami do sistema.
-    CONFLICTING = ("PySide6", "shiboken6")
     before = len(sys.path)
     kept = []
     for entry in sys.path:
         real = os.path.realpath(entry or ".")
-        # Dentro do user site: só remove se contiver pacote conflitante.
-        if (real == user_base or real.startswith(user_base + os.sep)) and any(
-            (Path(real) / pkg).exists() or (Path(real) / f"{pkg.lower()}").exists()
-            for pkg in CONFLICTING
-        ):
+        in_user_site = real == user_base or real.startswith(user_base + os.sep)
+        if in_user_site and _has_conflicting_package(real):
             continue
         kept.append(entry)
     sys.path[:] = kept
