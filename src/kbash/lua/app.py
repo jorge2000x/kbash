@@ -61,6 +61,7 @@ class LuaApp:
         self._app_width = 0
         self._app_height = 0
         self._app_menu: list[tuple[str, str]] = []  # [(label, action_id), ...]
+        self._menu_actions: dict[str, Any] = {}  # action_id -> função Lua
         # Event é thread-safe: a GUI pode cancelar enquanto a thread de
         # trabalho executa Lua, sem race condition em leitura/escrita.
         self._cancelled = threading.Event()
@@ -71,6 +72,7 @@ class LuaApp:
         )
         self._widgets: dict[str, tuple[Any, Widget]] = {}
         self._footer_widgets: list[Widget] = []
+        self._footer_tables: dict[str, Any] = {}  # key -> tabela Lua do footer_button
         self._pending: dict[str, str] = {}  # texto inválido pendente (key -> texto)
         self._dialogs = Dialogs(self)
         self._install()
@@ -113,6 +115,7 @@ class LuaApp:
         """Chama ``tela()`` e devolve os widgets, na ordem."""
         self._rendering = True
         self._footer_widgets = []
+        self._footer_tables = {}
         try:
             self._initialized = False
             found = self._build()
@@ -172,6 +175,7 @@ class LuaApp:
             widget = self._widget(item, found)
             if widget.type == "footer_button":
                 self._footer_widgets.append(widget)
+                self._footer_tables[widget.key] = item
                 continue
             if widget.type != "paragraph" or widget.label:
                 found[widget.key] = (item, widget)
@@ -326,6 +330,15 @@ class LuaApp:
                 self._call(entry[0]["run"])
             finally:
                 self._clear_pending_on_state_change(state_before)
+            return
+        # footer_button: busca na tabela de footers
+        footer_table = self._footer_tables.get(key)
+        if footer_table is not None:
+            state_before = self._snapshot_state()
+            try:
+                self._call(footer_table["run"])
+            finally:
+                self._clear_pending_on_state_change(state_before)
 
     def _snapshot_state(self) -> dict:
         """Cópia rasa do estado Lua (listas convertidas para lista Python)."""
@@ -384,12 +397,16 @@ class LuaApp:
             menu = options["menu"]
             if lua_type(menu) == "table":
                 self._app_menu = []
+                self._menu_actions = {}
                 for i in _indexes(menu):
                     item = menu[i]
                     if lua_type(item) == "table":
                         label = _text(item[1]) or _text(item["label"])
-                        action = _text(item["run"]) if item["run"] is not None else _text(item[2])
-                        self._app_menu.append((label, action))
+                        action_id = f"menu_{i}"
+                        run_fn = item["run"] if item["run"] is not None else item[2]
+                        self._app_menu.append((label, action_id))
+                        if run_fn is not None:
+                            self._menu_actions[action_id] = run_fn
 
     def _install(self) -> None:
         globals_ = self._runtime.globals()
@@ -405,6 +422,16 @@ class LuaApp:
         """Força um redesenho da tela durante a execução de um botão."""
         if not self._rendering:
             self.emit("flush", {})
+
+    def run_menu_action(self, action_id: str) -> None:
+        """Executa uma ação do menu (chamado da thread Lua)."""
+        fn = self._menu_actions.get(action_id)
+        if fn is not None:
+            state_before = self._snapshot_state()
+            try:
+                self._call(fn)
+            finally:
+                self._clear_pending_on_state_change(state_before)
 
 
 def _indexes(table: Any) -> list[int]:

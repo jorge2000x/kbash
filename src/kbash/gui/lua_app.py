@@ -387,11 +387,8 @@ class LuaBridge(QObject):
 
     @Slot(str)
     def menuAction(self, action_id: str) -> None:
-        """Executa uma ação do menu."""
-        # A ação é um nome de função Lua ou um callback
-        # Por enquanto, apenas emite log
-        self._output = [*self._output, f"[menu] {action_id}"][-OUTPUT_LINES:]
-        self.outputChanged.emit()
+        """Executa uma ação do menu (enfileira na thread Lua)."""
+        self._submit(lambda: self._app.run_menu_action(action_id), busy=True)
 
     scriptName = Property(str, _get_title, notify=infoChanged)
     scriptDescription = Property(str, _get_description, notify=infoChanged)
