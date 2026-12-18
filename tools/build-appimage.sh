@@ -89,6 +89,7 @@ prune_dir() {
         done
     done
 }
+# shellcheck disable=SC2086 # word splitting intentional (lista de nomes)
 prune_dir "$APP/lib/python3.11" $REMOVER_STDLIB
 
 # ---------------------------------------------------------------------------
@@ -226,7 +227,7 @@ if [ -d "$PL" ]; then
     # aborta em vez de cair para render por software.
     for d in sqldrivers tls wayland-graphics-integration-server \
              platforminputcontexts qtwebenginecore; do
-        rm -rf "$PL/$d" 2>/dev/null || true
+        [ -n "$PL" ] && rm -rf "$PL/$d" 2>/dev/null || true
     done
 fi
 
