@@ -129,8 +129,14 @@ def kirigami_available(engine: Any = None, version: str = KIRIGAMI_VERSION) -> b
         )
         probe.setData(probe_text.encode("utf-8"), QUrl("qrc:/rt-probe.qml"))
         if probe.isError():
+            import sys as _sys
+            print(f"kirigami probe error: {probe.errorString()}", file=_sys.stderr)
             return False
-        return probe.create() is not None
+        result = probe.create()
+        if result is None:
+            import sys as _sys
+            print(f"kirigami probe create failed: {probe.errorString()}", file=_sys.stderr)
+        return result is not None
     finally:
         del local_engine
 
@@ -154,8 +160,8 @@ def new_application(name: str) -> tuple[Any, Any]:
     # antes de criar a ponte (que já ligaria timer e threads).
     if not kirigami_available(engine):
         raise RuntimeError(
-            "Kirigami indisponível: instale o Kirigami do sistema e use o "
-            "PySide6 da distro. " + _qt_diagnostics()
+            "Kirigami indisponível. Verifique o log acima para o erro real do QML. "
+            + _qt_diagnostics()
         )
     return app, engine
 
