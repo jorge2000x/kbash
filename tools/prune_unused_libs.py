@@ -53,6 +53,11 @@ def main() -> int:
     roots += list((app / "usr/lib/qtplugins").rglob("*.so"))
     roots += list((app / "usr/lib/qml").rglob("*.so"))
     roots += list((ps / "Qt/qml").rglob("*.so"))
+    # Libs KF6/Kirigami são carregadas via dlopen() pelo plugin QML,
+    # não via NEEDED — readelf não as vê. Mantém como roots.
+    for d in lib_dirs:
+        roots += list(d.glob("libKirigami*.so*"))
+        roots += list(d.glob("libKF6*.so*"))
 
     def find(name):
         for d in lib_dirs:
