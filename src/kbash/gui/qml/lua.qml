@@ -55,8 +55,7 @@ Kirigami.ApplicationWindow {
 
                     Layout.fillWidth: true
 
-                    // Grupo: heading com linha decorativa (visual de seção,
-                    // inspirado no FormCard do Kirigami Addons sem a dependency)
+                    // Grupo: heading com linha decorativa (visual de seção)
                     ColumnLayout {
                         visible: row.model.type === "group"
                         Layout.fillWidth: true
