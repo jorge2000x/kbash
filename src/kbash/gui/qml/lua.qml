@@ -233,6 +233,7 @@ Kirigami.ApplicationWindow {
 
         OutputPanel {
             text: bridge.output
+            collapsible: true
         }
     }
 

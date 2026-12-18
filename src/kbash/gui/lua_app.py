@@ -280,6 +280,11 @@ class LuaBridge(QObject):
     def copyToClipboard(self, text: str) -> None:
         self._desktop.copyToClipboard(text)
 
+    @Slot()
+    def clearOutput(self) -> None:
+        self._output = []
+        self.outputChanged.emit()
+
     def shutdown(self) -> None:
         if self._closed:
             return
