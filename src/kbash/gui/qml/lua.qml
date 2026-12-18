@@ -42,7 +42,7 @@ Kirigami.ApplicationWindow {
         ColumnLayout {
             objectName: "tela"
             Layout.fillWidth: true
-            spacing: Kirigami.Units.largeSpacing
+            spacing: 0
             // um botão rodando: nada mais é clicável até ele terminar
             enabled: !bridge.busy
 
@@ -55,6 +55,11 @@ Kirigami.ApplicationWindow {
 
                     Layout.fillWidth: true
                     implicitHeight: content.implicitHeight
+                    // Margin inferior: zero para conectar com o próximo item do
+                    // mesmo card; spacing normal entre cards e itens soltos.
+                    // Só bottomMargin (topMargin sempre 0) para não dobrar o espaço.
+                    Layout.bottomMargin: row.model.card_position === "last" || row.model.card_position === "none"
+                        ? Kirigami.Units.largeSpacing : 0
 
                     readonly property bool inCard: row.model.card_position !== "none"
                     readonly property bool isFirst: row.model.card_position === "first"
@@ -62,16 +67,19 @@ Kirigami.ApplicationWindow {
                     readonly property bool isMiddle: row.model.card_position === "middle"
 
                     // Fundo do card: aparece quando o widget está dentro de um grupo.
+                    // Estende verticalmente para dar respiro entre o conteúdo e a borda.
                     // Cantos arredondados apenas no primeiro (topo) e último (base).
                     Rectangle {
                         anchors.fill: parent
+                        anchors.topMargin: row.inCard ? -Kirigami.Units.smallSpacing : 0
+                        anchors.bottomMargin: row.inCard ? -Kirigami.Units.smallSpacing : 0
                         visible: row.inCard
                         // radius só nos cantos externos: first arredonda o topo,
                         // last arredonda a base, middle não arredonda nada.
                         radius: (row.isFirst || row.isLast) ? theme.cornerRadius : 0
                         color: theme.faint(theme.text)
                         border.width: 1
-                        border.color: theme.hairline(theme.text)
+                        border.color: theme.faint(theme.text)
                         // Para first: cobre a base com quadrado (remove radius inferior).
                         // Para last: cobre o topo com quadrado (remove radius superior).
                         Rectangle {
