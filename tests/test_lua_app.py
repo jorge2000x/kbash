@@ -104,7 +104,8 @@ def test_bind_inicializa_e_atualiza_com_o_tipo_certo(tmp_path):
     ("input_number", "abc", "5"), ("input_date", "2026-13-01", "2026-01-01"),
     ("input_time", "25:00", "12:00")])
 def test_valor_invalido_mostra_erro(tmp_path, tipo, valor, default_valido):
-    app, _ = carrega(tmp_path, f'function tela() return {{ {tipo} {{ "c", bind = "v", default = "{default_valido}" }} }} end')
+    script = f'function tela() return {{ {tipo} {{ "c", bind = "v", default = "{default_valido}" }} }} end'
+    app, _ = carrega(tmp_path, script)
     widget = app.render()[0]
     assert widget.error == ""
     app.set_value(widget.key, valor)

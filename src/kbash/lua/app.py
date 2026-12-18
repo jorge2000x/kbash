@@ -17,7 +17,10 @@ from ..core.contratos import ensure, require
 from ..core.errors import KbashError
 from ..core.ui import Ui
 from .dialogs import Dialogs
-from .widgets import FIELD_TYPES, KINDS, Widget, _float_to_str, field_error, from_field, initial_value, to_field
+from .widgets import (
+    FIELD_TYPES, KINDS, Widget, _float_to_str, field_error, from_field,
+    initial_value, to_field,
+)
 
 Emit = Callable[[str, dict[str, Any]], None]
 
