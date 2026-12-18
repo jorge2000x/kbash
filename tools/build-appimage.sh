@@ -255,8 +255,17 @@ log "Kirigami + Breeze (Ubuntu 26.04, Qt 6.10.2)"
 LIBDIR="$APP/lib/$TRIPLE"
 mkdir -p "$LIBDIR" "$APP/lib/qml/org/kde"
 for pat in 'libKirigami*.so.6*' 'libKF6*.so.6*' 'libwayland-client.so.0*'; do
-    cp -a "$DEBS"/usr/lib/$TRIPLE/"$pat" "$LIBDIR/" 2>/dev/null || true
+    cp -a "$DEBS"/usr/lib/$TRIPLE/"$pat" "$LIBDIR/" || {
+        echo "erro: não foi possível copiar $pat de $DEBS/usr/lib/$TRIPLE/" >&2
+        exit 1
+    }
 done
+# Verifica que libKirigami foi copiado
+[ -f "$LIBDIR/libKirigami.so.6" ] || [ -f "$LIBDIR/libKirigami.so.6.24.0" ] || {
+    echo "erro: libKirigami.so.6 não encontrado em $LIBDIR após cópia" >&2
+    ls -la "$LIBDIR/" >&2
+    exit 1
+}
 for modulo in kirigami breeze guiaddons; do
     origem="$DEBS/usr/lib/$TRIPLE/qt6/qml/org/kde/$modulo"
     [ -d "$origem" ] || { echo "erro: módulo QML org.kde.$modulo ausente em \$DEBS" >&2; exit 1; }
@@ -462,7 +471,7 @@ find "$APP/lib/python3.11" -name '__pycache__' -type d -prune -exec rm -rf {} + 
 log "strip nos binários"
 find "$APP" -name '*.so*' -type f -exec strip --strip-unneeded {} + 2>/dev/null || true
 strip --strip-unneeded "$APP/bin/python3" 2>/dev/null || true
-strip --strip-unneeded "$LIBDIR"/libKirigami*.so.6.* 2>/dev/null || true
+# NÃO strip libKirigami — pode corromper o symlink/ABI
 
 log "tamanho do AppDir"
 du -sh "$BUILD"
