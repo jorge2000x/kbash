@@ -6,6 +6,8 @@ import itertools
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from lupa.luajit21 import lua_type
+
 from ..core.contratos import require
 from ..core.ui import Prompt
 
@@ -108,8 +110,14 @@ class Dialogs:
 
 
 def _choices(table: Any) -> tuple[str, ...]:
-    # Chaves mistas (int + str) não são comparáveis em Python 3:
-    # ordena por (tipo, valor) para não lançar TypeError.
-    def _sort_key(k: Any) -> tuple[str, str]:
-        return (type(k).__name__, str(k))
+    # Se não for uma tabela Lua, devolve lista vazia (em vez de AttributeError).
+    if lua_type(table) != "table":
+        return ()
+    # Ordena inteiros numericamente (1, 2, ..., 10) e demais chaves por string.
+    # Chaves mistas (int + str) não são comparáveis em Python 3.
+    def _sort_key(k: Any) -> tuple[int, Any]:
+        # bool é subclass de int em Python; excluimos antes.
+        if isinstance(k, int) and not isinstance(k, bool):
+            return (0, k)
+        return (1, str(k))
     return tuple(str(table[key]) for key in sorted(table.keys(), key=_sort_key))

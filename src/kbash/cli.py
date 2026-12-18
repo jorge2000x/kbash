@@ -32,7 +32,7 @@ def _check(script: Path) -> int:
     from .lua.check import check_lua
 
     if not script.is_file():
-        print(f"{script}: arquivo não encontrado", file=sys.stdout)
+        print(f"{script}: arquivo não encontrado", file=sys.stderr)
         return EXIT_INVALID
     return check_lua(script, sys.stdout)
 

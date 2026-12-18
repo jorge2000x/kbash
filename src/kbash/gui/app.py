@@ -161,12 +161,13 @@ def load_ui(engine: Any, bridge: Any, main: str) -> list[Any]:
     return engine.rootObjects()
 
 
-#: Mantém vivos os QQmlComponent que criam o Theme (o dono do objeto QML).
-_THEME_COMPONENTS: list[Any] = []
-
-
 def _create_theme(engine: Any, kit: str) -> Any:
-    """Carrega o Theme.qml dos controles."""
+    """Carrega o Theme.qml dos controles.
+
+    O tema recebe parent = engine em ``load_ui``, que mantém o objeto vivo.
+    O QQmlComponent não precisa ser retido — uma vez criado, o theme é
+    um objeto QML independente.
+    """
     from PySide6.QtCore import QUrl
     from PySide6.QtQml import QQmlComponent
 
@@ -174,7 +175,6 @@ def _create_theme(engine: Any, kit: str) -> Any:
     theme = component.create()
     if theme is None:
         raise RuntimeError(f"não foi possível carregar {kit}/kbash/Theme.qml: {component.errorString()}")
-    _THEME_COMPONENTS.append(component)
     return theme
 
 

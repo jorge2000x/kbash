@@ -38,7 +38,7 @@ def test_check_app_sem_tela_e_invalido(tmp_path: Path, capsys) -> None:
 
 def test_check_arquivo_inexistente(tmp_path: Path, capsys) -> None:
     assert main(["check", str(tmp_path / "nada.lua")]) == 2
-    assert "não encontrado" in capsys.readouterr().out
+    assert "não encontrado" in capsys.readouterr().err
 
 
 def test_sem_argumentos_e_sem_payload_mostra_uso(monkeypatch, capsys) -> None:

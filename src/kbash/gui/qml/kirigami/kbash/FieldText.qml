@@ -37,7 +37,8 @@ Item {
     AppTextField {
         id: textField
         visible: !root.fieldMultiline
-        text: root.fieldValue
+        anchors.left: parent.left
+        anchors.right: parent.right
         placeholderText: root.fieldPlaceholder
         echoMode: root.fieldSecret ? TextInput.Password : TextInput.Normal
         maximumLength: root.fieldMaxlen !== "" ? Number(root.fieldMaxlen) : 32767
@@ -63,9 +64,9 @@ Item {
     AppTextArea {
         id: textArea
         visible: root.fieldMultiline
-        Layout.fillWidth: true
-        Layout.preferredHeight: 120
-        text: root.fieldValue
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 120
         placeholderText: root.fieldPlaceholder
         onTextChanged: if (activeFocus) root.textEdited(text)
 

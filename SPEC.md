@@ -22,7 +22,7 @@ Este documento é a fonte da verdade. A API que o autor de apps usa está em
 
 ```
 src/kbash/
-  core/   Python puro, nunca importa Qt: valores, validacao, ui (Prompt/Answer/Ui), errors, contratos
+  core/   Python puro, nunca importa Qt: valores, ui (Prompt/Answer/Ui), errors, contratos
   lua/    LuaApp (carrega o script, monta a tela, trata botões), diff, widgets, dialogs, check
   gui/    Qt: lua_app (janela + thread), desktop (portal de arquivos, links), ui_qt, app, QML
   cli.py  run | check | atalho `kbash app.lua`
@@ -90,7 +90,7 @@ Regra de ouro: **humano aprova a spec; máquina verifica; IA só implementa.**
 2. `pyright` em `src/kbash/core`;
 3. `pytest` (a GUI roda em `QT_QPA_PLATFORM=offscreen` e é pulada sem Kirigami);
 4. `crosshair` nos contratos (`lua.diff.operations`);
-5. `mutmut` em `core/valores.py`, `core/validacao.py` e `lua/diff.py`.
+5. `mutmut` em `core/valores.py` e `lua/diff.py`.
 
 `tools/testes-extras.sh` roda as métricas radon (ratchet contra `tools/metricas-baseline.json`) e os testes de GUI.
 Os invariantes verificados estão em `INVARIANTS.md`.

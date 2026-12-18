@@ -10,7 +10,8 @@ ComboBox {
     property var fieldChoices: []
     property string fieldValue: ""
 
-    signal activated(string value)
+    // Sinal customizado (não sombreia o `activated(int)` nativo do ComboBox).
+    signal choiceSelected(string value)
 
     model: fieldChoices
     Layout.fillWidth: true
@@ -18,7 +19,7 @@ ComboBox {
     // Sync: enquanto o popup está aberto, a escolha é do usuário;
     // fora dele, o modelo manda. Valor vazio = nada selecionado.
     function sync() {
-        if (popupVisible)
+        if (popup.visible)
             return
         if (root.fieldValue === undefined || root.fieldValue === null || root.fieldValue === "")
             currentIndex = -1
@@ -33,5 +34,5 @@ ComboBox {
     }
     onModelChanged: root.sync()
     onCountChanged: root.sync()
-    onActivated: function(idx) { root.activated(fieldChoices[idx]) }
+    onActivated: function(idx) { root.choiceSelected(fieldChoices[idx]) }
 }

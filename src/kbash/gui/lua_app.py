@@ -121,6 +121,7 @@ class LuaBridge(QObject):
         super().__init__(parent)
         self.ui = QtUi(self)
         self.ui.promptRequested.connect(self.promptRequested)
+        self.ui.notifyRaised.connect(self.notifyRaised)
         # portal de arquivos, links, área de transferência e validação
         self._desktop = Desktop(self)
         self._desktop.filePicked.connect(self.filePicked)
@@ -187,8 +188,10 @@ class LuaBridge(QObject):
         visible = data["op"] != "done"
         changed = visible != self._window["visible"]
         if visible:
-            self._window.update(value=data["value"], maximum=data["maximum"],
-                                text=data["text"] or self._window["text"])
+            # No "start", o texto é sempre sobrescrito (mesmo que vazio) —
+            # evita vazar o texto da operação anterior.
+            text = data["text"] if data["op"] == "start" else (data["text"] or self._window["text"])
+            self._window.update(value=data["value"], maximum=data["maximum"], text=text)
         self._window["visible"] = visible
         if changed:
             self.progressWinVisibleChanged.emit()
@@ -291,9 +294,10 @@ class LuaBridge(QObject):
         float, lambda self: self._window["maximum"], notify=progressWinChanged)
 
 
-@require(lambda script: script.suffix.lower() == ".lua", "app Lua")
 def create_lua_engine(script: Path) -> tuple[Any, Any, LuaBridge]:
     """Monta a aplicação e a janela. Usado também nos testes."""
+    if script.suffix.lower() != ".lua":
+        raise LuaAppError(f"app Lua esperado (.lua), recebido: {script.name}")
     app, engine = new_application(script.stem)
     bridge = LuaBridge(script.resolve())
     if not load_ui(engine, bridge, "lua.qml"):

@@ -82,6 +82,7 @@ ColumnLayout {
 
     Connections {
         target: bridge
+        enabled: root.type === "file" || root.type === "path"
         function onFilePicked(token, paths) {
             if (token !== root.optId || paths.length === 0)
                 return
@@ -114,7 +115,7 @@ ColumnLayout {
         visible: root.type === "choice"
         fieldChoices: root.choices
         fieldValue: root.value
-        onActivated: function(v) { bridge.setOption(root.optId, v) }
+        onChoiceSelected: function(v) { bridge.setOption(root.optId, v) }
     }
 
     // --- Multi (checkboxes) ---

@@ -225,6 +225,16 @@ AppDialog {
     }
 
     onOpened: {
+        // Limpa erro e texto de prompts anteriores (binding não reavalia
+        // quando promptDefault é o mesmo valor).
+        fieldError = ""
+        var def = (promptDefault !== undefined && promptDefault !== null) ? String(promptDefault) : ""
+        inputField.text = def
+        numberField.text = def
+        dateField.text = def
+        timeField.text = def
+        fileField.text = def
+        textArea.text = def
         if (kind === "choice") {
             if (promptMulti) {
                 selectedList = Array.isArray(promptDefault) ? promptDefault.slice() : []

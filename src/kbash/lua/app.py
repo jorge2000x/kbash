@@ -63,6 +63,7 @@ class LuaApp:
             unpack_returned_tuples=True, register_eval=False, register_builtins=False
         )
         self._widgets: dict[str, tuple[Any, Widget]] = {}
+        self._pending: dict[str, str] = {}  # texto inválido pendente (key -> texto)
         self._dialogs = Dialogs(self)
         self._install()
 
@@ -150,12 +151,19 @@ class LuaApp:
         choices = _strings(table["options"] if table["options"] is not None else table[2])
         minimum, maximum = _text(table["min"]), _text(table["max"])
         value = ""
+        pending: str | None = None
         if kind in FIELD_TYPES:
             if bind is None:
                 raise LuaAppError(f'o campo "{label}" precisa de bind = "nome"')
             if any("," in choice for choice in choices) and kind == "multi":
                 raise LuaAppError(f'"{label}": opção de multi não pode ter vírgula')
-            value = to_field(kind, self._read_state(kind, str(bind), table))
+            pending = self._pending.get(key)
+            if pending is not None:
+                # Valor inválido pendente: renderiza o texto digitado com erro,
+                # sem ler de ``estado`` (que não foi alterado).
+                value = pending
+            else:
+                value = to_field(kind, self._read_state(kind, str(bind), table))
         return Widget(
             key=key,
             type=kind,
@@ -201,12 +209,25 @@ class LuaApp:
     # -- eventos da tela ----------------------------------------------------
     @require(lambda text: isinstance(text, str), "o campo entrega texto")
     def set_value(self, key: str, text: str) -> None:
-        """O usuário mudou um campo: grava em ``estado`` e chama ``changed``, se houver."""
+        """O usuário mudou um campo: grava em ``estado`` e chama ``changed``, se houver.
+
+        Valores inválidos (number/date/time) ficam pendentes (com erro) e NÃO
+        chegam ao ``estado`` — o invariante do SPEC.md §3.
+        """
         entry = self._widgets.get(key)
         if entry is None or entry[1].type not in FIELD_TYPES:
             return
         table, widget = entry
-        self._write_state(str(table["bind"]), from_field(widget.type, text))
+        bind = str(table["bind"])
+        error = field_error(widget.type, text, widget.minimum, widget.maximum)
+        if error:
+            # Inválido: guarda o texto pendente (para renderizar o erro) e não
+            # grava em ``estado`` nem chama ``changed``.
+            self._pending[key] = text
+            return
+        # Válido: limpa o pendente, grava em ``estado`` e chama ``changed``.
+        self._pending.pop(key, None)
+        self._write_state(bind, from_field(widget.type, text))
         self._call(table["changed"])
 
     @require(lambda key: isinstance(key, str), "chave do botão")

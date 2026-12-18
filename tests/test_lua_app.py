@@ -100,14 +100,29 @@ def test_bind_inicializa_e_atualiza_com_o_tipo_certo(tmp_path):
     assert [w.value for w in app.render()[1:4]] == ["1", "7", "x,y"]
 
 
-@pytest.mark.parametrize(("tipo", "valor"), [
-    ("input_number", "abc"), ("input_date", "2026-13-01"), ("input_time", "25:00")])
-def test_valor_invalido_mostra_erro(tmp_path, tipo, valor):
-    app, _ = carrega(tmp_path, f'function tela() return {{ {tipo} {{ "c", bind = "v" }} }} end')
+@pytest.mark.parametrize(("tipo", "valor", "default_valido"), [
+    ("input_number", "abc", "5"), ("input_date", "2026-13-01", "2026-01-01"),
+    ("input_time", "25:00", "12:00")])
+def test_valor_invalido_mostra_erro(tmp_path, tipo, valor, default_valido):
+    app, _ = carrega(tmp_path, f'function tela() return {{ {tipo} {{ "c", bind = "v", default = "{default_valido}" }} }} end')
     widget = app.render()[0]
     assert widget.error == ""
     app.set_value(widget.key, valor)
     assert app.render()[0].error != ""
+    # O valor inválido NÃO deve chegar ao estado (invariante do SPEC.md §3).
+    assert app._state()["v"] == default_valido
+
+
+def test_choices_ordena_inteiros_numericamente(tmp_path):
+    """_choices com 10+ opções inteiras ordena numericamente, não lexicograficamente."""
+    from kbash.lua.dialogs import _choices
+    app, _ = carrega(tmp_path, "function tela() return {} end")
+    # Simula uma tabela Lua com chaves 1..12
+    tbl = app._runtime.table()
+    for i in range(1, 13):
+        tbl[i] = f"op{i}"
+    result = _choices(tbl)
+    assert list(result) == [f"op{i}" for i in range(1, 13)]
 
 
 def test_botao_roda_e_a_tela_reflete(tmp_path):

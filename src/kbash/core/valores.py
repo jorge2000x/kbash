@@ -22,9 +22,10 @@ __all__ = [
 #: esquemas aceitos em links (``link_button``).
 LINK_SCHEMES = ("http", "https")
 #: ``date`` vai em ISO (``AAAA-MM-DD``); ``fromisoformat`` sozinho aceita também ``AAAAMMDD``.
-DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-#: ``time`` vai em ``HH:MM`` (24h).
-TIME_RE = re.compile(r"^\d{2}:\d{2}$")
+#: Usa ``[0-9]`` (não ``\d``) para rejeitar dígitos Unicode.
+DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+#: ``time`` vai em ``HH:MM`` (24h). Usa ``[0-9]`` para rejeitar dígitos Unicode.
+TIME_RE = re.compile(r"^[0-9]{2}:[0-9]{2}$")
 
 
 #: inteiro ou decimal com sinal e expoente opcionais, só dígitos ASCII.
@@ -70,15 +71,24 @@ def is_valid_time(value: str) -> bool:
 
 
 def is_allowed_link(url: str) -> bool:
-    """``link`` só abre ``http://`` ou ``https://`` com host e sem espaços/controles."""
+    """``link`` só abre ``http://`` ou ``https://`` com host válido e sem controles."""
+    from urllib.parse import urlsplit
     text = url.strip()
     if not text or any(ch.isspace() for ch in text):
         return False
-    # pragma: no mutate — `< 33` é equivalente: o espaço (32) já saiu acima
-    if any(ord(ch) < 32 for ch in text):  # pragma: no mutate
+    # Rejeita caracteres de controle ASCII (0-31) e C1 (0x7f-0x9f).
+    if any(ord(ch) < 32 or 0x7f <= ord(ch) <= 0x9f for ch in text):
         return False
-    scheme, sep, rest = text.partition("://")
-    return bool(sep) and scheme.lower() in LINK_SCHEMES and bool(rest.partition("/")[0])
+    try:
+        parts = urlsplit(text)
+    except ValueError:
+        return False
+    return (
+        parts.scheme.lower() in LINK_SCHEMES
+        and bool(parts.hostname)
+        and not parts.username
+        and not parts.password
+    )
 
 
 # ---------------------------------------------------------------------------
