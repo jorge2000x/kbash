@@ -64,11 +64,11 @@ jobs:
           apt-get install -y --no-install-recommends python3.11 python3.11-venv
           python3.11 --version
 
-      - name: Venv com lupa (PySide6 vem dos .deb do Ubuntu)
+      - name: Venv com PySide6 6.10.2 (Qt igual ao dos pacotes Ubuntu)
         run: |
           python3.11 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --upgrade pip
-          "$RUNNER_TEMP/venv/bin/pip" install "lupa==2.9"
+          "$RUNNER_TEMP/venv/bin/pip" install "PySide6-Essentials==6.10.2" "shiboken6==6.10.2" "lupa==2.9"
 
       - name: Pacotes Kirigami/Breeze (Ubuntu 26.04)
         run: |
