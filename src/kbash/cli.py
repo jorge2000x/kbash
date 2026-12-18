@@ -61,8 +61,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     raw = list(argv) if argv is not None else sys.argv[1:]
-    # atalho: `kbash app.lua` é o mesmo que `kbash run app.lua`
-    if raw and not raw[0].startswith("-") and raw[0] not in _COMMANDS:
+    # atalho: `kbash app.lua` é o mesmo que `kbash run app.lua`.
+    # Só aplica se há exatamente um argumento não-flag (um script).
+    # Senão, `kbash a.lua b.lua` viraria `run a.lua b.lua` e o argparse erra.
+    if (
+        raw
+        and not raw[0].startswith("-")
+        and raw[0] not in _COMMANDS
+        and len(raw) == 1
+    ):
         raw = ["run", *raw]
     parser = build_parser()
     args = parser.parse_args(raw)

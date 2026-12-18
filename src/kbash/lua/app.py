@@ -6,6 +6,7 @@ instância não é reentrante: quem usa (a GUI) chama tudo de uma única thread.
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -53,7 +54,9 @@ class LuaApp:
         self.emit = emit
         self.title = ""
         self.description = ""
-        self._cancelled = False
+        # Event é thread-safe: a GUI pode cancelar enquanto a thread de
+        # trabalho executa Lua, sem race condition em leitura/escrita.
+        self._cancelled = threading.Event()
         self._rendering = False
         self._initialized = False
         self._runtime = LuaRuntime(
@@ -79,13 +82,13 @@ class LuaApp:
 
     def cancel(self) -> None:
         """A próxima chamada de progresso interrompe o script."""
-        self._cancelled = True
+        self._cancelled.set()
 
     def resume(self) -> None:
-        self._cancelled = False
+        self._cancelled.clear()
 
     def check_running(self) -> None:
-        if self._cancelled:
+        if self._cancelled.is_set():
             raise LuaAppError("cancelado")
 
     def check_can_ask(self) -> None:

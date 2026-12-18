@@ -108,4 +108,8 @@ class Dialogs:
 
 
 def _choices(table: Any) -> tuple[str, ...]:
-    return tuple(str(table[key]) for key in sorted(table.keys()))
+    # Chaves mistas (int + str) não são comparáveis em Python 3:
+    # ordena por (tipo, valor) para não lançar TypeError.
+    def _sort_key(k: Any) -> tuple[str, str]:
+        return (type(k).__name__, str(k))
+    return tuple(str(table[key]) for key in sorted(table.keys(), key=_sort_key))

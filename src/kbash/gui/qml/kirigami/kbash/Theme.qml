@@ -23,9 +23,16 @@ QtObject {
     readonly property color warn: Kirigami.Theme.neutralTextColor
 
     // QML color não tem `luminance` (dava undefined → isDark sempre false).
-    // As cores de TEXTO do Kirigami são escuras no claro e claras no escuro,
-    // então o fundo é o indicador confiável.
-    readonly property bool isDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
+    // `hslLightness` pode não existir em versões antigas do Qt: usa um
+    // fallback baseado nos componentes RGB.
+    readonly property bool isDark: {
+        var bg = Kirigami.Theme.backgroundColor
+        if (bg.hslLightness !== undefined)
+            return bg.hslLightness < 0.5
+        // fallback: luminância relativa (0.2126 R + 0.7152 G + 0.0722 B)
+        var lum = 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b
+        return lum < 0.5
+    }
 
     // Cor do texto de um aviso/erro, para desenhar no `surface` (fundo chapado).
     function onSurface(level) {

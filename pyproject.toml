@@ -58,7 +58,6 @@ include = ["src/kbash/core"]
 also_copy = ["src/kbash", "tests", "examples", "pyproject.toml"]
 source_paths = [
     "src/kbash/core/valores.py",
-    "src/kbash/core/validacao.py",
     "src/kbash/lua/diff.py",
 ]
 # só os testes puros: GUI (Qt) fica fora da mutação

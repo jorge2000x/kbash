@@ -9,8 +9,7 @@ from PySide6.QtCore import QObject, QTimer, QUrl, Signal, Slot
 from PySide6.QtDBus import QDBusConnection, QDBusMessage, QDBusPendingCallWatcher
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 
-from ..core.validacao import erro_de_entrada
-from ..core.valores import is_allowed_link
+from ..core.valores import erro_de_entrada, is_allowed_link
 
 __all__ = ["Desktop"]
 
@@ -75,7 +74,11 @@ class Desktop(QObject):
     def _open(self, token: str, title: str, options: dict[str, object]) -> None:
         """Chama o portal sem bloquear a GUI e espera o sinal ``Response``."""
         if self._token is not None:
+            # Já há um pedido pendente. Em vez de só avisar (o QML ficaria
+            # esperando para sempre pela resposta deste token), cancela o
+            # novo pedido explicitamente.
             self.notifyRaised.emit("já há uma seleção de arquivo aberta", "warn")
+            self.filePicked.emit(token, [])
             return
         bus = QDBusConnection.sessionBus()
         if not bus.isConnected() or not bus.interface().isServiceRegistered(PORTAL_SERVICE).value():

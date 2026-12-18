@@ -7,8 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..core.contratos import require
-from ..core.valores import is_valid_number
-from ..core.validacao import erro_de_entrada
+from ..core.valores import erro_de_entrada, is_valid_number
 
 #: nome em Lua → tipo do widget
 KINDS = {
